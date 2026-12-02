@@ -40,4 +40,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Connect prompt closes without a disposed text field', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Connect').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Their six-digit code'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }
