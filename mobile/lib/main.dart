@@ -304,8 +304,10 @@ class ConnectionCodePage extends StatelessWidget {
           const SizedBox(height: 28),
           FilledButton.icon(onPressed: () async {
             await Clipboard.setData(ClipboardData(text: code));
-            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Code copied')));
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Code copied')));
+            }
           }, icon: const Icon(Icons.copy), label: const Text('Copy code')),
         ],
       )),
