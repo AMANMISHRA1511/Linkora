@@ -132,18 +132,8 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       if (!RegExp(r'^\d{6}$').hasMatch(code)) {
         throw LinkoraError('Server returned an invalid connection code.');
       }
-      await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
-        title: const Text('Your connection code'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(code, style: const TextStyle(fontSize: 36,
-            fontWeight: FontWeight.w700, letterSpacing: 5, color: navy)),
-          const SizedBox(height: 12), const Text('Expires in five minutes. Approve incoming requests yourself.'),
-        ]), actions: [TextButton(onPressed: () async {
-          await Clipboard.setData(ClipboardData(text: code));
-          if (ctx.mounted) Navigator.pop(ctx);
-          _notice('Code copied');
-        }, child: const Text('Copy code')),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))]));
+      await Navigator.push<void>(context, MaterialPageRoute(
+        builder: (_) => ConnectionCodePage(code: code)));
     } catch (e) { _notice(e.toString()); }
   }
 
@@ -250,6 +240,44 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       const SizedBox(height: 18), const Text('Calls, offline radio, casting and native push need separate device verification.',
         style: TextStyle(fontSize: 12)),
     ]));
+}
+
+class ConnectionCodePage extends StatelessWidget {
+  final String code;
+  const ConnectionCodePage({super.key, required this.code});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Your connection code')),
+    body: SafeArea(child: Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Padding(padding: const EdgeInsets.all(24), child: Column(
+        mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Icon(Icons.phonelink_lock_outlined, size: 56, color: indigo),
+          const SizedBox(height: 24),
+          Text('Connect a trusted person', textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          const Text('Share this six-digit code. The other person can request a connection, and you choose whether to approve it.',
+            textAlign: TextAlign.center),
+          const SizedBox(height: 28),
+          Semantics(label: 'Your six-digit connection code $code',
+            child: Text(code, textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w700,
+                letterSpacing: 8, color: navy))),
+          const SizedBox(height: 16),
+          const Text('Expires five minutes after creation.', textAlign: TextAlign.center),
+          const SizedBox(height: 28),
+          FilledButton.icon(onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: code));
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Code copied')));
+          }, icon: const Icon(Icons.copy), label: const Text('Copy code')),
+        ],
+      )),
+    ))),
+  );
 }
 
 class ChatPage extends StatefulWidget {
