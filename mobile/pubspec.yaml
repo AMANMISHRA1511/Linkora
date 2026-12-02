@@ -1,7 +1,7 @@
 name: linkora_flutter
 description: Linkora mobile client for the existing authenticated backend.
 publish_to: none
-version: 0.9.1+10
+version: 0.9.2+11
 
 environment:
   sdk: '>=3.8.0 <4.0.0'
