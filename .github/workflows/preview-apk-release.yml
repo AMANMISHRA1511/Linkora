@@ -1,0 +1,27 @@
+name: Linkora preview APK download
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  preview-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the verified Android development artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 46965263385 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
+          test -s dist/app-debug.apk
+          mv dist/app-debug.apk dist/Linkora-Flutter-v0.9.1-preview-debug.apk
+      - name: Publish a clearly labelled preview APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.9.1-preview.1 dist/Linkora-Flutter-v0.9.1-preview-debug.apk \
+            --repo AMANMISHRA1511/Linkora \
+            --target 3a8dcbcfd0328fc2278b0439e7e4a5e5932bc1ba \
+            --title "Linkora v0.9.1 Android development preview" \
+            --prerelease \
+            --notes "Android development APK with new icon and prefilled preview backend. Debug-signed; not a production or Uptodown release. Tested build and Android emulator launch, and separate backend API flows. Calls, offline networking, native notifications, iOS, durable storage and physical devices remain unverified."
