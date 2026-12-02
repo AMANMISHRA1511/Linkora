@@ -1,0 +1,53 @@
+name: Linkora Flutter mobile development builds
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/flutter-mobile.yml'
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create native project from committed Flutter source
+        working-directory: mobile
+        run: flutter create --platforms=android,ios --org app.linkora --project-name linkora_flutter .
+      - name: Resolve packages and analyze
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter analyze
+      - name: Build Android debug APK
+        working-directory: mobile
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linkora-flutter-android-debug-not-production
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+
+  ios-simulator:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create native project from committed Flutter source
+        working-directory: mobile
+        run: flutter create --platforms=android,ios --org app.linkora --project-name linkora_flutter .
+      - name: Build unsigned iOS simulator application
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter build ios --simulator
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linkora-flutter-ios-simulator-not-iphone-ipa
+          path: mobile/build/ios/iphonesimulator/Runner.app/
+          if-no-files-found: error
