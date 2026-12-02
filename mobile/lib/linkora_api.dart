@@ -139,7 +139,7 @@ class LinkoraApi {
           updates.value++;
         } catch (_) { /* Ignore malformed events; the next refresh is authoritative. */ }
       }, onDone: _scheduleReconnect, onError: (_) => _scheduleReconnect());
-    }).catchError((Object _) => _scheduleReconnect());
+    }).catchError((Object _) { _scheduleReconnect(); return null; });
   }
 
   void _scheduleReconnect() {
