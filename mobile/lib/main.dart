@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'linkora_api.dart';
 
 void main() => runApp(const LinkoraApp());
@@ -23,13 +24,14 @@ class LinkoraApp extends StatelessWidget {
 }
 
 class LinkoraHome extends StatefulWidget {
-  const LinkoraHome({super.key});
+  const LinkoraHome({super.key, this.client});
+  final LinkoraApi? client;
   @override
   State<LinkoraHome> createState() => _LinkoraHomeState();
 }
 
 class _LinkoraHomeState extends State<LinkoraHome> {
-  final api = LinkoraApi();
+  late final api = widget.client ?? LinkoraApi();
   Map<String, dynamic>? me;
   List<dynamic> rooms = [], requests = [];
   bool loading = true, busy = false, registering = false;
@@ -126,13 +128,22 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     try {
       final data = await api.post('/api/pair/code') as Map;
       if (!mounted) return;
+      final code = data['code']?.toString() ?? '';
+      if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+        throw LinkoraError('Server returned an invalid connection code.');
+      }
       await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
         title: const Text('Your connection code'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          SelectableText('${data['code']}', style: const TextStyle(fontSize: 36,
+          Text(code, style: const TextStyle(fontSize: 36,
             fontWeight: FontWeight.w700, letterSpacing: 5, color: navy)),
           const SizedBox(height: 12), const Text('Expires in five minutes. Approve incoming requests yourself.'),
-        ]), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))]));
+        ]), actions: [TextButton(onPressed: () async {
+          await Clipboard.setData(ClipboardData(text: code));
+          if (ctx.mounted) Navigator.pop(ctx);
+          _notice('Code copied');
+        }, child: const Text('Copy code')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Done'))]));
     } catch (e) { _notice(e.toString()); }
   }
 
