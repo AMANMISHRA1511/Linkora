@@ -20,6 +20,7 @@ Last updated: 2026-12-03. Source baseline: v0.8.0. The requirement-by-requiremen
 | Default audited E2EE, recovery and multi-device security | Pending | Optional crypto primitives and TOTP tests exist; default E2EE and independent audit missing. |
 | Go/PostgreSQL/Redis migration and durable object storage | Pending | FastAPI and SQLite still back this version. Do not run public production on ephemeral data. |
 | Model inference, provider playback and device casting | Pending | Prior AI/provider tests used fixtures; run real inference/playback and device checks. |
+| Render preview backend | Live; functional preview tests passed | `https://linkora-preview-api.onrender.com/api/health` returned 200. Two independent accounts registered, paired with approval, and exchanged a persisted message over HTTPS on 2026-12-03. The free instance uses ephemeral SQLite; data can disappear on restart and this is not production. |
 | Netlify and Render production deployment | Blocked on production architecture | A static frontend on a separate origin will fail current same-origin cookie/API model. A Render free filesystem will not preserve SQLite reliably; complete persistence, security and media infrastructure first. |
 | Production release | Blocked | All acceptance criteria in the user request, especially actual devices/media, security, persistence and native packages, must pass. |
 
