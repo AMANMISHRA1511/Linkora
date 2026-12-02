@@ -2,6 +2,8 @@
 
 **Release status: development build.** This repository contains the v0.8 source and subsequent fixes. Follow the [execution checklist](docs/EXECUTION_CHECKLIST.md) and [44-section coverage audit](docs/COVERAGE_V08.md). Native installers, public backend deployment, actual A/V calls, offline radio tests, native notifications and default audited end-to-end encryption are pending. Do not treat a debug package or passing backend suite as a production release.
 
+The [verified Android debug builds and SHA-256 checksums](docs/DEBUG_BUILDS.md) are available for development testing. The phone APK currently runs the nearby client; the TV APK requires a trusted Linkora HTTPS server.
+
 This is the latest development build. [Current release notes](docs/V0.8_RELEASE.md) · [44-section requirements audit](docs/COVERAGE_V08.md) · [QA log](docs/V0.8_TEST_LOG.txt).
 
 New in this release: optional authenticator codes, history pagination and reconnect catch-up, receiver-approved shared-video casting, local voice notes, measured WebRTC call diagnostics, opt-in device notifications while connected, and reliability fixes. Start the app with `python -m pip install -r requirements.txt` followed by `python run_local.py` and open `http://localhost:8000`. Use Profile > Two-factor authentication to enroll; save the one-time recovery code offline. For casting, sign into the same account on two separate devices or browser profiles, upload a supported permitted video to a room, then open Tools > Cast to TV or computer on both devices. The receiver displays a code and approves. No paid API is needed for this shared-file cast. Run `bash tests/run_v08.sh` and `python tests/live_cast_qa.py` for testing. Do not treat the browser/native features as certified: browser policy blocked actual media tests and native SDKs/devices are unavailable. All older release notes below are historical; the current audit takes precedence.
@@ -132,14 +134,6 @@ Browser test: start a fresh server on port 8765 using `python run_local.py --por
 
 The server uses FastAPI/SQLite rather than the recommended Go/PostgreSQL stack to deliver a runnable, locally testable first release with the dependencies available in the build environment. This does not replace the requested production architecture.
 
-The archive is ready to initialize as a Git repository; no repository has been created in your GitHub account and no deployment has been published. For an empty new GitHub repository you own:
-
-```bash
-git init -b main
-git add .
-git commit -m "Linkora web communication core"
-git remote add origin YOUR_REPOSITORY_URL
-git push -u origin main
-```
+This source is maintained at [AMANMISHRA1511/Linkora](https://github.com/AMANMISHRA1511/Linkora). No public application server has been deployed.
 
 Keep the data directory, environment variables, TLS keys, signing credentials and personal content out of Git.
