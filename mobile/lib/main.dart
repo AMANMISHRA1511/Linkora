@@ -15,8 +15,18 @@ class LinkoraApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Linkora',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: indigo),
-        scaffoldBackgroundColor: const Color(0xfff6f8fc), useMaterial3: true),
+    theme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: indigo, surface: Colors.white),
+      scaffoldBackgroundColor: const Color(0xfff7f8fa), useMaterial3: true,
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xfff7f8fa),
+        foregroundColor: navy, elevation: 0),
+      cardTheme: CardThemeData(color: Colors.white, elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xffe3e7ef)))),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15)),
+    ),
     darkTheme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: indigo,
         brightness: Brightness.dark), useMaterial3: true),
     home: const LinkoraHome(),
@@ -205,19 +215,33 @@ class _LinkoraHomeState extends State<LinkoraHome> {
 
   Widget _accountView() => RefreshIndicator(onRefresh: refresh,
     child: ListView(padding: const EdgeInsets.all(16), children: [
-      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-        children: [Text('Hello, ${me!['display']}', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 5), SelectableText('Linkora ID: ${me!['id']}', style: Theme.of(context).textTheme.bodySmall),
-          Text('Server: ${api.server}', style: Theme.of(context).textTheme.bodySmall)]))),
+      Container(decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(18)),
+        child: Padding(padding: const EdgeInsets.all(20), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('YOUR SPACE', style: TextStyle(color: Color(0xffaebcda),
+              fontWeight: FontWeight.w700, letterSpacing: 1.6, fontSize: 11)),
+            const SizedBox(height: 8),
+            Text('Hello, ${me!['display']}', style: const TextStyle(color: Colors.white,
+              fontSize: 25, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 14),
+            Row(children: [Expanded(child: Text('Linkora ID  ${me!['id']}',
+              overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xffd7e0f4)))),
+              IconButton(tooltip: 'Copy Linkora ID', color: Colors.white,
+                onPressed: () async { await Clipboard.setData(ClipboardData(text: '${me!['id']}'));
+                  _notice('Linkora ID copied'); }, icon: const Icon(Icons.copy, size: 18))]),
+          ]))),
+      Padding(padding: const EdgeInsets.only(top: 8, left: 4),
+        child: Text('Connected server: ${api.server}',
+          style: Theme.of(context).textTheme.bodySmall)),
       if (error != null) Padding(padding: const EdgeInsets.all(8), child: Text(error!,
         style: TextStyle(color: Theme.of(context).colorScheme.error))),
-      const SizedBox(height: 14), const Text('Connect', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        OutlinedButton.icon(onPressed: _myCode, icon: const Icon(Icons.password), label: const Text('My code')),
-        OutlinedButton.icon(onPressed: _pair, icon: const Icon(Icons.person_add_alt), label: const Text('Connect')),
-        OutlinedButton.icon(onPressed: _createMeeting, icon: const Icon(Icons.groups_outlined), label: const Text('New meeting')),
-        OutlinedButton.icon(onPressed: _joinMeeting, icon: const Icon(Icons.login), label: const Text('Join meeting')),
-      ]),
+      const SizedBox(height: 28), const Text('Connect', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: navy)),
+      const SizedBox(height: 10),
+      Row(children: [Expanded(child: _actionTile(Icons.password, 'My code', _myCode)),
+        const SizedBox(width: 10), Expanded(child: _actionTile(Icons.person_add_alt, 'Connect', _pair))]),
+      const SizedBox(height: 10),
+      Row(children: [Expanded(child: _actionTile(Icons.groups_outlined, 'New meeting', _createMeeting)),
+        const SizedBox(width: 10), Expanded(child: _actionTile(Icons.login, 'Join meeting', _joinMeeting))]),
       if (requests.isNotEmpty) ...[const SizedBox(height: 16), const Text('Requests',
         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         ...requests.map((raw) { final request = raw as Map;
@@ -228,8 +252,8 @@ class _LinkoraHomeState extends State<LinkoraHome> {
                 IconButton(tooltip: 'Accept', icon: const Icon(Icons.check, color: Colors.green),
                   onPressed: () => _action(() => api.post('/api/requests/${request['id']}/decision', {'accept': true}))) ])));
         })],
-      const SizedBox(height: 20), const Text('Conversations and meetings',
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 28), const Text('Conversations and meetings',
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: navy)),
       if (rooms.isEmpty) const Padding(padding: EdgeInsets.all(18), child: Text('No conversations yet. Share your code or connect with someone.')),
       ...rooms.map((raw) { final room = raw as Map;
         return Card(child: ListTile(leading: CircleAvatar(child: Icon(room['kind'] == 'meeting' ? Icons.groups : Icons.chat_bubble_outline)),
@@ -240,6 +264,15 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       const SizedBox(height: 18), const Text('Calls, offline radio, casting and native push need separate device verification.',
         style: TextStyle(fontSize: 12)),
     ]));
+
+  Widget _actionTile(IconData icon, String title, VoidCallback action) =>
+    Card(margin: EdgeInsets.zero, child: InkWell(onTap: action,
+      borderRadius: BorderRadius.circular(16), child: Padding(
+        padding: const EdgeInsets.all(16), child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, color: indigo, size: 25), const SizedBox(height: 16),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, color: navy)),
+          ]))));
 }
 
 class ConnectionCodePage extends StatelessWidget {
