@@ -12,16 +12,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 46965263385 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
+          gh run download 46972200930 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
           test -s dist/app-debug.apk
-          mv dist/app-debug.apk dist/Linkora-Flutter-v0.9.1-preview-debug.apk
+          mv dist/app-debug.apk dist/Linkora-Flutter-v0.9.2-preview-debug.apk
       - name: Publish a clearly labelled preview APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.9.1-preview.1 dist/Linkora-Flutter-v0.9.1-preview-debug.apk \
+          gh release create v0.9.2-preview.1 dist/Linkora-Flutter-v0.9.2-preview-debug.apk \
             --repo AMANMISHRA1511/Linkora \
-            --target 3a8dcbcfd0328fc2278b0439e7e4a5e5932bc1ba \
-            --title "Linkora v0.9.1 Android development preview" \
+            --target 5d7123f1d2db1c337dc1217243e1c1290e3bee65 \
+            --title "Linkora v0.9.2 Android development preview" \
             --prerelease \
-            --notes "Android development APK with new icon and prefilled preview backend. Debug-signed; not a production or Uptodown release. Tested build and Android emulator launch, and separate backend API flows. Calls, offline networking, native notifications, iOS, durable storage and physical devices remain unverified."
+            --notes "Android development APK with redesigned home and dedicated connection code screen, new icon and prefilled preview backend. Debug-signed; not a production or Uptodown release. Tested build and Android emulator launch, and separate backend API flows. Calls, offline networking, native notifications, iOS, durable storage and physical devices remain unverified."
