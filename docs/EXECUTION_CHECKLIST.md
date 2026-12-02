@@ -11,7 +11,8 @@ Last updated: 2026-12-03. Source baseline: v0.8.0. The requirement-by-requiremen
 | Full v0.8 regression | Completed for automated suite | GitHub Actions run `46943484180` passed the backend, WebSocket, transport, static, cast and container checks. Physical/device tests remain separate. |
 | Public source repository | Completed | `AMANMISHRA1511/Linkora`, main at initial imported source commit; no secrets or data files added. |
 | Native Android APK and AAB | Debug packages built; full client pending | GitHub Actions run `46944017306` uploaded version 0.8.0 debug phone APK/AAB. Existing Java radio client is partial; installation and physical QA pending. |
-| Flutter Android and iOS client | v0.9.1 Android debug built; iOS simulator queued | New icon added and extracted from Android APK. Flutter analysis and debug APK passed in Actions run `46959467071`; physical installation and iOS build still unverified. Production signing pending. |
+| Flutter Android and iOS client | v0.9.1 Android debug built; iOS simulator blocked by runner capacity | New icon added and extracted from Android APK. Flutter analysis and debug APK passed in Actions run `46959467071`; Android emulator install/launch passed separately; physical installation and iOS build remain unverified. Production signing pending. |
+| Android emulator installation and launch | Completed for smoke scope | GitHub Actions run `46962424773` passed on Android 35 emulator: APK installed, launch intent dispatched, process alive after 10 seconds, UI hierarchy captured, and no app process crash found in logcat. This does not exercise login or native media. |
 | Android TV APK and casting | Debug package built; protocol pending | Run `46944017306` uploaded a debug TV APK. No Google Cast/mirroring or physical TV verification. |
 | iOS and desktop installers | Pending | Partial source only; Xcode provisioning and target device verification needed. |
 | Real WebRTC audio/video, TURN and SFU | Pending | Signaling and fixture logic tested; actual media and public TURN/SFU unverified. |
@@ -22,7 +23,8 @@ Last updated: 2026-12-03. Source baseline: v0.8.0. The requirement-by-requiremen
 | Model inference, provider playback and device casting | Pending | Prior AI/provider tests used fixtures; run real inference/playback and device checks. |
 | Render preview backend | Live; functional preview tests passed | `https://linkora-preview-api.onrender.com/api/health` returned 200. Fresh deployed tests on 2026-12-03 passed registration/session, pairing approval, message round trip, WebSocket ping and push, meeting join approval, file upload/download SHA-256, and logout revocation. The free instance uses ephemeral SQLite; data can disappear on restart and this is not production. |
 | Netlify and Render production deployment | Blocked on production architecture | A static frontend on a separate origin will fail current same-origin cookie/API model. A Render free filesystem will not preserve SQLite reliably; complete persistence, security and media infrastructure first. |
-| Uptodown publication | Pending | Signed release APK, persistent backend storage, physical installation and core feature acceptance are missing. Console access verified; do not submit the debug package as a full release. |\n| Production release | Blocked | All acceptance criteria in the user request, especially actual devices/media, security, persistence and native packages, must pass. |
+| Uptodown publication | Pending | Signed release APK, persistent backend storage, physical installation and core feature acceptance are missing. Console access verified; do not submit the debug package as a full release. |
+| Production release | Blocked | All acceptance criteria in the user request, especially actual devices/media, security, persistence and native packages, must pass. |
 
 ## Next execution order
 
