@@ -14,6 +14,7 @@ class LinkoraError implements Exception {
 }
 
 class LinkoraApi {
+  static const previewServer = 'https://linkora-preview-api.onrender.com';
   static const _storage = FlutterSecureStorage();
   static const _serverKey = 'linkora_server';
   static const _sessionKey = 'linkora_session';
