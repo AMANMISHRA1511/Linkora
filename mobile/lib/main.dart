@@ -102,16 +102,17 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   }
 
   Future<String?> _ask(String title, String hint, {bool required = true}) async {
-    final value = TextEditingController();
+    var value = '';
     final result = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(
-      title: Text(title), content: TextField(controller: value, autofocus: true,
+      title: Text(title), content: TextField(onChanged: (next) => value = next, autofocus: true,
         decoration: InputDecoration(labelText: hint)),
       actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
         FilledButton(onPressed: () {
-          if (!required || value.text.trim().isNotEmpty) Navigator.pop(ctx, value.text.trim());
+          if (!required || value.trim().isNotEmpty) {
+            Navigator.pop(ctx, value.trim());
+          }
         }, child: const Text('Continue'))],
     ));
-    value.dispose();
     return result;
   }
 
