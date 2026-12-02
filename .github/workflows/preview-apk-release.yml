@@ -21,7 +21,7 @@ jobs:
         run: |
           gh release create v0.9.2-preview.1 dist/Linkora-Flutter-v0.9.2-preview-debug.apk \
             --repo AMANMISHRA1511/Linkora \
-            --target 09fbda01e24fa7920ee12e6c8b96014778c3bdd1 \
+            --target "${{ github.sha }}" \
             --title "Linkora v0.9.2 Android development preview" \
             --prerelease \
             --notes "Android development APK with redesigned home and dedicated connection code screen, new icon and prefilled preview backend. Debug-signed; not a production or Uptodown release. Tested build and Android emulator launch, and separate backend API flows. Calls, offline networking, native notifications, iOS, durable storage and physical devices remain unverified."
