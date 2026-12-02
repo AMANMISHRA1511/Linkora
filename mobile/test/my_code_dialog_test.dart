@@ -26,7 +26,7 @@ class _CodeApi extends LinkoraApi {
 }
 
 void main() {
-  testWidgets('My code dialog opens and closes without a framework error', (tester) async {
+  testWidgets('My code screen opens and closes without a framework error', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
     await tester.pumpAndSettle();
     expect(find.text('My code'), findsOneWidget);
@@ -36,7 +36,7 @@ void main() {
     expect(find.text('123456'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Done'));
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
