@@ -31,6 +31,7 @@ jobs:
           dart run flutter_launcher_icons
           sed -i 's/android:label="linkora_flutter"/android:label="Linkora"/' android/app/src/main/AndroidManifest.xml
           flutter analyze
+          flutter test
       - name: Build Android debug APK
         working-directory: mobile
         run: flutter build apk --debug
