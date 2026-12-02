@@ -1,0 +1,5 @@
+# Private TURN / media integration
+
+The existing WebRTC signaling supports ICE and expiring TURN credentials. Install and configure Coturn on an authorized host using the example config as a starting point, review firewall and egress restrictions, provide a trusted certificate, and set `LINKORA_TURN_URL=turns:your-real-host:5349?transport=tcp` and `LINKORA_TURN_SECRET` to the same strong secret. UDP is an option via `turn:your-real-host:3478?transport=udp`. Both callers must be able to reach signaling and the relay. Do not use a public open relay. Test with actual ICE candidate-pair stats, latency and packet loss on real devices. The example has not been executed against Coturn here.
+
+TURN is a standard media relay, not a native long-distance offline gateway: a phone with no route to signaling or TURN still cannot make a live distant call. The separate Linkora TCP gateway and store-and-forward mesh remain limited to their documented transports. Internet relay bandwidth and infrastructure may cost money. No production deployment or SFU is provided; do not expose the development app publicly.

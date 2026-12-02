@@ -1,0 +1,18 @@
+PASS: provider configuration, strict URL handling, no-key fallback, CSP allowlist
+PASS: official search response fixtures, API key confidentiality and YouTube embed eligibility
+Created actual two-second MP4 test clip with ffmpeg
+PASS: actual uploaded video bytes, HTTP range requests, media validation, outsider rejection
+PASS: live watch events, host-only controls, stale revision rejection and end session
+PASS: PWA assets and release version
+Video QA passed (5 groups; provider and browser playback not live-tested)
+PASS: authentication, disabled provider and search bounds
+PASS: provider attribution and URL filtering
+PASS: authenticated search adapter, provider failure and rate limit (fixtures)
+PASS: real message persistence and static music integration
+Music QA passed (4 groups; upstream and browser playback not verified)
+...                                                                      [100%]
+3 passed in 1.02s
+BLOCKED: browser navigation: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:18765/
+Browser attempt exit code: 2
+
+PeerTube DNS lookup failed: Temporary failure in name resolution. No upstream playback verified.

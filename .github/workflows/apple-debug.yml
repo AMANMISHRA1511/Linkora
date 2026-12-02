@@ -1,0 +1,12 @@
+name: Apple development build checks
+on:
+  workflow_dispatch:
+jobs:
+  apple:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: cd apple && xcodegen generate
+      - run: xcodebuild -project apple/LinkoraNearby.xcodeproj -scheme LinkoraNearby-iOS -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+      - run: xcodebuild -project apple/LinkoraNearby.xcodeproj -scheme LinkoraNearby-macOS -configuration Debug CODE_SIGNING_ALLOWED=NO build

@@ -1,0 +1,21 @@
+name: Desktop development bundles
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt 'pyinstaller>=6.12,<7'
+      - run: python -m PyInstaller --noconfirm --onedir --name Linkora --paths . --add-data static:static --collect-submodules uvicorn --collect-submodules websockets desktop/launch.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Linkora-desktop-${{ matrix.os }}-unsigned
+          path: dist/Linkora
+          if-no-files-found: error

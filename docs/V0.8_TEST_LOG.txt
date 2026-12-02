@@ -1,0 +1,109 @@
+Linkora v0.8.0 final QA
+
+Baseline v0.7 regression exit: 0
+
+Initial v0.8 regression encountered a cross-event-loop scheduler shutdown error during concurrent login QA. Fixed task ownership per event loop.
+
+Final complete regression:
+...                                                                      [100%]
+3 passed in 1.40s
+PASS: live HTTP, live WebSocket notifications/signaling, file bytes, persisted sessions/messages/files after restart, idempotent replay.
+PASS: HTTP startup, static assets, security headers and anonymous room denial
+PASS: Eight accounts, unique IDs, input validation, duplicate rejection and password hashing
+PASS: Pairing rotation, expiry, duplicate request and concurrent approval protection
+PASS: Private chat/file authorization, CSRF and unauthenticated/outsider WebSocket denial
+PASS: 30 concurrent message submissions: deduplication and persistence
+PASS: Four concurrent 1 MiB file transfers, SHA-256, filename safety and configured size limit
+PASS: Meeting rejection, rotated invite, eight-member approval and host-only code
+PASS: Game turn validation, invalid cell, win, post-win rejection and rematch
+PASS: Six call participants, seventh denied, signaling, reaction, consent decline/all-approve/leave
+PASS: Immediate revocation of private WebSocket delivery after logout
+PASS: Independent device sessions and expired-session outbound revocation
+PASS: Repeated incorrect password rate limiting
+
+SUMMARY: 12 passed, 0 failed.
+PASS: 2 MiB+ resumable upload after process restart, duplicate and wrong chunks, membership checks, SHA-256 and exact download bytes
+PASS: mismatched final hash rejected and incomplete transfer cancelled
+PASS: meeting schedule persisted, only host can change, outsiders excluded
+PASS: polls, choice validation, per-person vote update, host close and post-close rejection
+PASS: persisted read markers and outsider denial
+PASS: personal notes create, edit, delete and account isolation
+PASS: actual account metrics match stored bytes and rooms
+PASS: WebCrypto AES-GCM message/file round-trip, random nonces, wrong-key/wrong-room and tamper rejection
+PASS: authenticated LAN TCP relay, verified nested origin TLS and 200 KB exact round-trip
+PASS: unauthorized relay token rejected
+PASS: revocation closes active tunnel
+PASS: synchronized Connect Four, legal turns, membership authorization, win detection
+PASS: rock paper scissors choice secrecy, stale revision rejection and winner
+PASS: forfeiting and rematch
+PASS: private session listing, cross-user denial, instant revocation over HTTP and WebSocket
+PASS: authenticated password change, old password rejected, other sessions revoked
+PASS: expiring TURN credentials generated without leaking shared secret (no TURN media server tested)
+PASS: games and sessions persist after backend restart
+PASS: actual three-node HTTPS delivery, relay restart, opaque relay, authenticated return receipt
+PASS: duplicate deliveries suppressed
+PASS: binary file round trip through intermediate peer
+PASS: relay enforces hop limit
+PASS: tampering, expiration, unauthorized links and nonconsenting relay rejected
+grant administrator: operator
+PASS: durable notification metadata, idempotent message notice, unread isolation and preferences
+PASS: authorized message search and private starred messages
+PASS: server-side scheduled message, reminder and meeting notice survive logout/downtime; no duplicate or cancelled delivery
+PASS: trusted contacts require prior approval, recipient-only safety access and acknowledged delivery status
+PASS: single-use recovery, rotated code denial, password reset and immediate session/socket revocation
+PASS: operator-only administration, report resolution, no chat override, measured metrics, suspension and audit history
+PASS: updated web shell and feature script served by real HTTP server
+PASS: ICE restart decision and video bitrate presets (logic only, not real media)
+PASS: Android shared JVM frame codec, text and 300 KB file round-trip over sockets, corruption and oversize rejection. Bluetooth radio not tested.
+PASS: Apple shared Swift packet codec, UTF-8 text, 250 KB file, traversal and oversize rejection. Apple network APIs not tested.
+PASS: authentication, disabled provider and search bounds
+PASS: provider attribution and URL filtering
+PASS: authenticated search adapter, provider failure and rate limit (fixtures)
+PASS: real message persistence and static music integration
+Music QA passed (4 groups; upstream and browser playback not verified)
+PASS: provider configuration, strict URL handling, no-key fallback, CSP allowlist
+PASS: official search response fixtures, API key confidentiality and YouTube embed eligibility
+Created actual two-second MP4 test clip with ffmpeg
+PASS: actual uploaded video bytes, HTTP range requests, media validation, outsider rejection
+PASS: live watch events, host-only controls, stale revision rejection and end session
+PASS: PWA assets and release version
+Video QA passed (5 groups; provider and browser playback not live-tested)
+PASS: valid public keys, immutable key pins and room membership authorization
+PASS: explicit presentation consent, live page change, stale update, other device and outsider rejection, revocation
+PASS: presentation unavailable after owner logout
+PASS: local-only authorization, disabled/unconfigured model behavior, explicit consent, proxy and external host denial
+PASS: real local subprocess execution and PCM WAV validation, using a labeled test executable (no AI model installed)
+PASS: nonextractable P-256 keys, matching HKDF verification, room and peer binding, authenticated message exchange
+PASS: encrypted vault export/import, wrong passphrase and tampering rejected, fresh salt
+PASS: actual mutual TLS socket, verified 256 KiB binary round trip, wrong server and client certificate pins rejected
+PASS: actual desktop launcher process, private loopback binding, health, persistent DB and UI delivery
+PASS: RFC 6238 vector, password and session-bound enrollment, encrypted seed, old recovery invalidation, immediate session revocation and OTP enforcement
+PASS: concurrent OTP replay prevention, password change retains factor, single-use emergency recovery resets factor and sessions
+PASS: authenticated disabling with fresh code
+PASS: 305-message ordered pagination, no duplicate or skipped rows with identical timestamps, room-scoped cursor and outsider denial
+PASS: new UI assets served and version consistent
+PASS: call statistics arithmetic with labeled WebRTC report fixtures; unknown/reset values not fabricated
+PASS: two separate same-account sessions, one-time pairing code, receiver-only approval, outsiders denied, actual MP4 bytes and range seeking
+PASS: sender-only synchronization, stale update rejection, another session denied, immediate receiver stop
+PASS: logout revokes pairing/control, code expiration, cast shell integration
+
+Final regression exit: 0
+
+Scheduler regression after fix (exit 0):
+grant administrator: operator
+PASS: durable notification metadata, idempotent message notice, unread isolation and preferences
+PASS: authorized message search and private starred messages
+PASS: server-side scheduled message, reminder and meeting notice survive logout/downtime; no duplicate or cancelled delivery
+PASS: trusted contacts require prior approval, recipient-only safety access and acknowledged delivery status
+PASS: single-use recovery, rotated code denial, password reset and immediate session/socket revocation
+PASS: operator-only administration, report resolution, no chat override, measured metrics, suspension and audit history
+PASS: updated web shell and feature script served by real HTTP server
+
+Additional real network QA (exit 0):
+PASS: live TCP HTTP sessions, real MP4 streaming and FFmpeg decoding, range requests, real WAV bytes, cast recovery after server restart, receiver stop. No browser playback or microphone test.
+
+Browser media QA (exit 2, blocked):
+BLOCKED: browser navigation: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:18765/
+
+Final Python compile and JavaScript syntax checks: passed.
+Physical devices, native package builds, actual local AI models and live provider APIs not tested.

@@ -1,0 +1,33 @@
+'use strict';
+// Receivers must sign in separately to the same account. Uses only the app's own shared files.
+let castView=null;
+function closeCastView(){const v=castView;castView=null;if(!v)return;clearTimeout(v.timer);if(v.media){v.media.pause();v.media.removeAttribute('src');v.media.load();}}
+async function castDialog(preferredRoom){
+ closeCastView();const generation=state.generation;
+ const d=openDialog('Cast to a Linkora device','<p class="muted">Sign in to the same account on a second device. Pair with a temporary code and approve on the receiver. This streams an uploaded video; it does not mirror your screen or cast protected external media.</p>');
+ const area=el('div');d.append(area);const v={area,generation,snapshot:null,media:null,timer:null,busy:false,renderKey:'',sequence:0};castView=v;
+ function valid(){return castView===v&&area.isConnected&&$('#dialog').open&&state.generation===generation;}
+ async function invoke(path,method,payload){if(v.busy)return;v.busy=true;v.sequence++;try{const result=await api(path,method,payload);if(valid())await draw(result.cast);}finally{v.busy=false;}}
+ function position(c){return c.position+(c.playing?Math.max(0,c.server_time-c.updated):0);}
+ async function draw(c){if(!valid())return;v.snapshot=c;const key=c?c.id+':'+c.role+':'+c.status:'none';if(v.renderKey===key){if(v.media&&c?.status==='active'&&c.role==='receiver')syncMedia(c);if(v.status&&c?.status==='active'&&c.role==='sender')v.status.textContent=(c.playing?'Play requested':'Pause requested')+' · '+Math.round(position(c))+' seconds';return;}
+  if(v.media){v.media.pause();v.media.removeAttribute('src');v.media.load();v.media=null;}v.status=null;v.renderKey=key;area.replaceChildren();
+  if(!c){area.append(btn('Use this device as receiver','primary',()=>invoke('/cast/receiver','POST')));const form=el('form'),room=el('select'),file=el('select'),code=el('input');room.setAttribute('aria-label','Conversation');file.setAttribute('aria-label','Shared video');code.setAttribute('aria-label','Receiver code');code.inputMode='numeric';code.pattern='[0-9]{6}';code.maxLength=6;code.placeholder='6-digit receiver code';code.required=true;
+   for(const r of state.rooms){const o=el('option','',r.title);o.value=r.id;room.append(o);}if(preferredRoom&&state.rooms.some(r=>r.id===preferredRoom))room.value=preferredRoom;
+   async function files(){const rid=room.value;file.replaceChildren();if(!rid)return;try{if(protectionRequired(rid)||roomKey(rid))return;const res=await api(`/rooms/${rid}/videos`);if(!valid()||room.value!==rid)return;for(const f of res.videos){const o=el('option','',f.name);o.value=f.id;file.append(o);}}catch(e){toast(e.message);}}
+   room.onchange=safe(files);const go=el('button','primary','Request casting');form.append(el('label','','Conversation'),room,el('label','','Uploaded video'),file,code,go);form.onsubmit=safe(async e=>{e.preventDefault();if(!room.value||!file.value)throw Error('Upload a permitted video into an unprotected conversation first');await invoke('/cast/connect','POST',{code:code.value,room:room.value,file_id:file.value});});area.append(el('h3','','Send to another device'),form);await files();return;
+  }
+  area.append(el('p','muted',c.role==='receiver'?'Receiver device':'Sender device'));
+  if(c.status==='waiting'){area.append(el('h3','meeting-code',c.code),el('p','','Enter this code on your other signed-in device. It expires in two minutes.'));}
+  else if(c.status==='pending'){area.append(el('h3','',c.name),el('p','muted',c.role==='receiver'?'Approve this video on this device?':'Waiting for receiver approval.'));if(c.role==='receiver')area.append(btn('Approve receiver playback','primary',()=>invoke('/cast/'+c.id+'/accept','POST')));}
+  else if(c.role==='receiver'){const media=el('video','watch-media');media.playsInline=true;media.controls=true;media.preload='metadata';media.src=c.stream;v.media=media;v.status=el('p','muted','Waiting for sender. If autoplay is blocked, use Play here.');area.append(el('h3','',c.name),media,v.status,btn('Play here / follow sender','primary',async()=>{if(v.snapshot?.playing){await media.play();syncMedia(v.snapshot);}else toast('Sender has paused playback.');}));media.addEventListener('loadedmetadata',()=>syncMedia(v.snapshot));syncMedia(c);}
+  else {const seek=el('input');seek.type='number';seek.min=0;seek.max=86400;seek.step='0.1';seek.placeholder='Position in seconds';seek.setAttribute('aria-label','Seek to seconds');v.status=el('p','muted','');area.append(el('h3','',c.name),v.status,btn('Play on receiver','primary',()=>set(true)),btn('Pause receiver','secondary',()=>set(false)),seek,btn('Seek receiver','secondary',()=>{if(seek.value==='')throw Error('Enter a position in seconds');return set(v.snapshot.playing,Number(seek.value));}));v.status.textContent=(c.playing?'Play requested':'Pause requested')+' · '+Math.round(position(c))+' seconds';async function set(playing,at){const latest=v.snapshot;await invoke('/cast/'+latest.id+'/playback','PUT',{version:latest.version,playing,position:at??position(latest)});}}
+  area.append(btn('End cast / cancel','danger',()=>invoke('/cast/'+c.id,'DELETE')));
+ }
+ function syncMedia(c){const m=v.media;if(!m||!c||!Number.isFinite(m.duration))return;const target=Math.min(Math.max(0,position(c)),Math.max(0,m.duration-.01));if(Math.abs(m.currentTime-target)>1.2)m.currentTime=target;if(c.playing&&target<m.duration-.1&&m.paused)m.play().catch(()=>{if(v.status)v.status.textContent='Autoplay blocked. Choose Play here.';});if(!c.playing&&!m.paused)m.pause();}
+ async function poll(){if(!valid()){if(castView===v)closeCastView();return;}try{if(!v.busy){const sequence=v.sequence,response=await api('/cast');if(sequence===v.sequence&&!v.busy&&valid()&&(!response.cast||!v.snapshot||response.cast.id!==v.snapshot.id||response.cast.version>=v.snapshot.version))await draw(response.cast);}}catch(e){if(valid()&&e.status===401){closeCastView();closeDialog();}else if(valid()){v.media?.pause();if(v.status)v.status.textContent='Connection interrupted. Reconnecting to cast session.';}}if(valid())v.timer=setTimeout(poll,1500);}
+ await poll();
+}
+$('#dialog').addEventListener('close',()=>{if(castView&&!$('#dialog').open)closeCastView();});
+const castTools=tools;tools=function(){castTools();const panel=el('section','panel tool-card');panel.append(el('h3','','Cast to TV or computer'),el('p','','Pair another signed-in device and control shared video playback.'),btn('Cast / receive','secondary',()=>castDialog()));$('.cards-grid').append(panel);};
+const castBind=bindChat;bindChat=function(r){castBind(r);$('.chat-controls').append(btn('Cast video','secondary',()=>castDialog(r.id)));};
+const castLogout=logout;logout=async function(){closeCastView();await castLogout();};

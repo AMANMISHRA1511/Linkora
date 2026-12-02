@@ -1,0 +1,33 @@
+name: LinkoraNearby
+options:
+  deploymentTarget:
+    iOS: '16.0'
+    macOS: '13.0'
+targets:
+  LinkoraNearby-iOS:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.linkora.nearby.ios
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Discover and connect to nearby Linkora devices only when you start discovery.
+    info:
+      path: iOS-Info.plist
+      properties:
+        NSLocalNetworkUsageDescription: Discover and connect to nearby Linkora devices only when you start discovery.
+        NSBonjourServices: ['_linkora-local._tcp', '_linkora-local._udp']
+  LinkoraNearby-macOS:
+    type: application
+    platform: macOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.linkora.nearby.macos
+        GENERATE_INFOPLIST_FILE: YES
+    info:
+      path: macOS-Info.plist
+      properties:
+        NSLocalNetworkUsageDescription: Discover and connect to nearby Linkora devices only when you start discovery.
+        NSBonjourServices: ['_linkora-local._tcp', '_linkora-local._udp']

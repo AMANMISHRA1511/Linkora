@@ -1,0 +1,14 @@
+services:
+  linkora:
+    build: .
+    ports:
+      - '127.0.0.1:8000:8000'
+    volumes:
+      - linkora-data:/data
+    environment:
+      LINKORA_JAMENDO_CLIENT_ID: "${LINKORA_JAMENDO_CLIENT_ID:-}"
+      LINKORA_YOUTUBE_API_KEY: "${LINKORA_YOUTUBE_API_KEY:-}"
+      LINKORA_PEERTUBE_HOSTS: "${LINKORA_PEERTUBE_HOSTS:-}"
+    restart: unless-stopped
+volumes:
+  linkora-data:

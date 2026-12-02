@@ -1,0 +1,57 @@
+name: Linkora checks
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m py_compile server.py run_local.py
+      - run: node --check static/app.js
+      - run: python -m pytest -q tests/test_core.py
+      - run: python tests/network_qa.py
+      - run: node --check static/sw.js
+      - run: python tests/extended_qa.py
+      - run: python -m py_compile advanced.py gateway.py
+      - run: node --check static/advanced.js && node --check static/crypto.js
+      - run: python tests/advanced_qa.py
+      - run: node tests/crypto_qa.cjs
+      - run: python tests/gateway_qa.py
+      - run: mkdir -p /tmp/linkora-frame && javac -d /tmp/linkora-frame android/app/src/main/java/app/linkora/nearby/Frames.java android/tests/FrameQA.java && java -cp /tmp/linkora-frame FrameQA
+      - run: python -m py_compile mesh.py extras.py
+      - run: node --check static/extra.js && node tests/recovery_qa.cjs
+      - run: python tests/extras_qa.py
+      - run: python tests/mesh_qa.py
+
+      - run: python -m py_compile services.py admin_cli.py && node --check static/services.js
+      - run: python tests/services_qa.py
+
+      - run: python -m py_compile music.py && node --check static/music.js
+      - run: python tests/music_qa.py
+
+      - run: python -m py_compile video.py && node --check static/video.js
+      - run: python tests/video_qa.py
+
+      - run: python -m py_compile device_tools.py local_ai.py desktop/launch.py
+      - run: node --check static/private_tools.js && node --check static/device_tools.js
+      - run: python tests/device_tools_qa.py && python tests/local_ai_qa.py
+      - run: node tests/private_qa.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: bash tests/pinned_tls_qa.sh
+      - run: python tests/desktop_qa.py
+      - run: python -m py_compile auth2fa.py casting.py
+      - run: node --check static/call_stats.js && node --check static/release08.js && node --check static/casting.js
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python tests/release08_qa.py && node tests/call_stats_qa.cjs && python tests/casting_qa.py
+      - run: python tests/live_cast_qa.py
+      - name: Build and smoke-test deployable container
+        run: bash tests/container_smoke.sh

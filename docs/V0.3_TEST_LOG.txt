@@ -1,0 +1,96 @@
+...                                                                      [100%]
+3 passed in 1.37s
+PASS: live HTTP, live WebSocket notifications/signaling, file bytes, persisted sessions/messages/files after restart, idempotent replay.
+PASS: HTTP startup, static assets, security headers and anonymous room denial
+PASS: Eight accounts, unique IDs, input validation, duplicate rejection and password hashing
+PASS: Pairing rotation, expiry, duplicate request and concurrent approval protection
+PASS: Private chat/file authorization, CSRF and unauthenticated/outsider WebSocket denial
+PASS: 30 concurrent message submissions: deduplication and persistence
+PASS: Four concurrent 1 MiB file transfers, SHA-256, filename safety and configured size limit
+PASS: Meeting rejection, rotated invite, eight-member approval and host-only code
+PASS: Game turn validation, invalid cell, win, post-win rejection and rematch
+PASS: Six call participants, seventh denied, signaling, reaction, consent decline/all-approve/leave
+PASS: Immediate revocation of private WebSocket delivery after logout
+PASS: Independent device sessions and expired-session outbound revocation
+PASS: Repeated incorrect password rate limiting
+
+SUMMARY: 12 passed, 0 failed.
+PASS: 2 MiB+ resumable upload after process restart, duplicate and wrong chunks, membership checks, SHA-256 and exact download bytes
+PASS: mismatched final hash rejected and incomplete transfer cancelled
+PASS: meeting schedule persisted, only host can change, outsiders excluded
+PASS: polls, choice validation, per-person vote update, host close and post-close rejection
+PASS: persisted read markers and outsider denial
+PASS: personal notes create, edit, delete and account isolation
+PASS: actual account metrics match stored bytes and rooms
+PASS: WebCrypto AES-GCM message/file round-trip, random nonces, wrong-key/wrong-room and tamper rejection
+PASS: authenticated LAN TCP relay, verified nested origin TLS and 200 KB exact round-trip
+PASS: unauthorized relay token rejected
+PASS: revocation closes active tunnel
+PASS: synchronized Connect Four, legal turns, membership authorization, win detection
+PASS: rock paper scissors choice secrecy, stale revision rejection and winner
+PASS: forfeiting and rematch
+PASS: private session listing, cross-user denial, instant revocation over HTTP and WebSocket
+PASS: authenticated password change, old password rejected, other sessions revoked
+PASS: expiring TURN credentials generated without leaking shared secret (no TURN media server tested)
+PASS: games and sessions persist after backend restart
+PASS: actual three-node HTTPS delivery, relay restart, opaque relay, authenticated return receipt
+PASS: duplicate deliveries suppressed
+PASS: binary file round trip through intermediate peer
+PASS: relay enforces hop limit
+PASS: tampering, expiration, unauthorized links and nonconsenting relay rejected
+PASS: ICE restart decision and video bitrate presets (logic only, not real media)
+PASS: Android shared JVM frame codec, text and 300 KB file round-trip over sockets, corruption and oversize rejection. Bluetooth radio not tested.
+PASS: Apple shared Swift packet codec, UTF-8 text, 250 KB file, traversal and oversize rejection. Apple network APIs not tested.
+
+BROWSER TEST RETURN CODE: 1
+Traceback (most recent call last):
+  File "/mnt/data/linkora-v03/tests/browser_qa.py", line 13, in <module>
+    pg.goto(URL);expect(pg.locator('#auth-title')).to_be_visible();pg.locator('#display').fill(name.title());pg.locator('#username').fill(name);pg.locator('#password').fill('test-password-2026');pg.locator('#auth-submit').click();expect(pg.locator('#app')).to_be_visible();expect(pg.locator('#connection')).to_have_text('Connected',timeout=10000)
+    ~~~~~~~^^^^^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/sync_api/_generated.py", line 9050, in goto
+    self._sync(
+    ~~~~~~~~~~^
+        self._impl_obj.goto(
+        ^^^^^^^^^^^^^^^^^^^^
+            url=url, timeout=timeout, waitUntil=wait_until, referer=referer
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        )
+        ^
+    )
+    ^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py", line 115, in _sync
+    return task.result()
+           ~~~~~~~~~~~^^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_page.py", line 552, in goto
+    return await self._main_frame.goto(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_frame.py", line 153, in goto
+    await self._channel.send(
+        "goto", self._navigation_timeout, locals_to_params(locals())
+    )
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "/opt/pyvenv/lib/python3.13/site-packages/playwright/_impl/_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:45695/
+Call log:
+  - navigating to "http://127.0.0.1:45695/", waiting until "load"
+
+PASS: actual three-node HTTPS delivery, relay restart, opaque relay, authenticated return receipt
+PASS: duplicate deliveries suppressed
+PASS: binary file round trip through intermediate peer
+PASS: relay enforces hop limit
+PASS: tampering, expiration, unauthorized links and nonconsenting relay rejected
+PASS: synchronized Connect Four, legal turns, membership authorization, win detection
+PASS: rock paper scissors choice secrecy, stale revision rejection and winner
+PASS: forfeiting and rematch
+PASS: private session listing, cross-user denial, instant revocation over HTTP and WebSocket
+PASS: authenticated password change, old password rejected, other sessions revoked
+PASS: expiring TURN credentials generated without leaking shared secret (no TURN media server tested)
+PASS: games and sessions persist after backend restart
+...                                                                      [100%]
+3 passed in 1.19s
