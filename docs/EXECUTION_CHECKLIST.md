@@ -11,7 +11,7 @@ Last updated: 2026-12-03. Source baseline: v0.8.0. The requirement-by-requiremen
 | Full v0.8 regression | Completed for automated suite | GitHub Actions run `46943484180` passed the backend, WebSocket, transport, static, cast and container checks. Physical/device tests remain separate. |
 | Public source repository | Completed | `AMANMISHRA1511/Linkora`, main at initial imported source commit; no secrets or data files added. |
 | Native Android APK and AAB | Debug packages built; full client pending | GitHub Actions run `46944017306` uploaded version 0.8.0 debug phone APK/AAB. Existing Java radio client is partial; installation and physical QA pending. |
-| Flutter Android and iOS client | Android debug built; iOS simulator queued | New `mobile/` authenticates, pairs users, approves requests, creates/joins meetings and exchanges text through the existing backend. Flutter analysis and Android debug APK passed in Actions run `46952992237`; unsigned iOS simulator job is queued because GitHub reports all macOS runners busy; an earlier attempt was cancelled after 15 minutes without acquiring a runner. Production signing, installed-device and live backend QA pending. |
+| Flutter Android and iOS client | v0.9.1 Android debug built; iOS simulator queued | New icon added and extracted from Android APK. Flutter analysis and debug APK passed in Actions run `46959467071`; physical installation and iOS build still unverified. Production signing pending. |
 | Android TV APK and casting | Debug package built; protocol pending | Run `46944017306` uploaded a debug TV APK. No Google Cast/mirroring or physical TV verification. |
 | iOS and desktop installers | Pending | Partial source only; Xcode provisioning and target device verification needed. |
 | Real WebRTC audio/video, TURN and SFU | Pending | Signaling and fixture logic tested; actual media and public TURN/SFU unverified. |
@@ -20,9 +20,9 @@ Last updated: 2026-12-03. Source baseline: v0.8.0. The requirement-by-requiremen
 | Default audited E2EE, recovery and multi-device security | Pending | Optional crypto primitives and TOTP tests exist; default E2EE and independent audit missing. |
 | Go/PostgreSQL/Redis migration and durable object storage | Pending | FastAPI and SQLite still back this version. Do not run public production on ephemeral data. |
 | Model inference, provider playback and device casting | Pending | Prior AI/provider tests used fixtures; run real inference/playback and device checks. |
-| Render preview backend | Live; functional preview tests passed | `https://linkora-preview-api.onrender.com/api/health` returned 200. Two independent accounts registered, paired with approval, and exchanged a persisted message over HTTPS on 2026-12-03. The free instance uses ephemeral SQLite; data can disappear on restart and this is not production. |
+| Render preview backend | Live; functional preview tests passed | `https://linkora-preview-api.onrender.com/api/health` returned 200. Fresh deployed tests on 2026-12-03 passed registration/session, pairing approval, message round trip, WebSocket ping and push, meeting join approval, file upload/download SHA-256, and logout revocation. The free instance uses ephemeral SQLite; data can disappear on restart and this is not production. |
 | Netlify and Render production deployment | Blocked on production architecture | A static frontend on a separate origin will fail current same-origin cookie/API model. A Render free filesystem will not preserve SQLite reliably; complete persistence, security and media infrastructure first. |
-| Production release | Blocked | All acceptance criteria in the user request, especially actual devices/media, security, persistence and native packages, must pass. |
+| Uptodown publication | Pending | Signed release APK, persistent backend storage, physical installation and core feature acceptance are missing. Console access verified; do not submit the debug package as a full release. |\n| Production release | Blocked | All acceptance criteria in the user request, especially actual devices/media, security, persistence and native packages, must pass. |
 
 ## Next execution order
 
