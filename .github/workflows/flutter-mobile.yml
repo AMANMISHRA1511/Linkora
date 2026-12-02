@@ -14,9 +14,12 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.38.0'
       - name: Create native project from committed Flutter source
         working-directory: mobile
-        run: flutter create --platforms=android,ios --org app.linkora --project-name linkora_flutter .
+        run: |
+          flutter create --platforms=android,ios --org app.linkora --project-name linkora_flutter .
+          rm -f test/widget_test.dart
       - name: Resolve packages and analyze
         working-directory: mobile
         run: |
@@ -38,9 +41,12 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.38.0'
       - name: Create native project from committed Flutter source
         working-directory: mobile
-        run: flutter create --platforms=android,ios --org app.linkora --project-name linkora_flutter .
+        run: |
+          flutter create --platforms=android,ios --org app.linkora --project-name linkora_flutter .
+          rm -f test/widget_test.dart
       - name: Build unsigned iOS simulator application
         working-directory: mobile
         run: |

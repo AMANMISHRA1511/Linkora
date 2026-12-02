@@ -221,7 +221,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         ...requests.map((raw) { final request = raw as Map;
           return Card(child: ListTile(title: Text('${request['sender']} wants to connect'),
-            subtitle: Text('${request['kind']} request'), trailing: Wrap(mainAxisSize: MainAxisSize.min,
+            subtitle: Text('${request['kind']} request'), trailing: Wrap(
               children: [IconButton(tooltip: 'Decline', icon: const Icon(Icons.close),
                 onPressed: () => _action(() => api.post('/api/requests/${request['id']}/decision', {'accept': false}))),
                 IconButton(tooltip: 'Accept', icon: const Icon(Icons.check, color: Colors.green),
@@ -234,7 +234,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         return Card(child: ListTile(leading: CircleAvatar(child: Icon(room['kind'] == 'meeting' ? Icons.groups : Icons.chat_bubble_outline)),
           title: Text('${room['title']}'), subtitle: Text(room['last'] == null ? 'Open conversation' : '${(room['last'] as Map)['body']}'),
           trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context,
-            MaterialPageRoute<void>(builder: (_) => ChatPage(api: api, room: room))));
+            MaterialPageRoute<void>(builder: (_) => ChatPage(api: api, room: room)))));
       }),
       const SizedBox(height: 18), const Text('Calls, offline radio, casting and native push need separate device verification.',
         style: TextStyle(fontSize: 12)),
@@ -281,8 +281,10 @@ class _ChatPageState extends State<ChatPage> {
       await widget.api.post(path, {'body': body, 'client_id': LinkoraApi.messageId()});
       if (mounted) input.clear();
       await reload();
-      if (scroll.hasClients) scroll.animateTo(scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      if (scroll.hasClients) {
+        scroll.animateTo(scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      }
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => sending = false); }
   }
