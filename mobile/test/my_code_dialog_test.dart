@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:linkora_flutter/linkora_api.dart';
+import 'package:linkora_flutter/main.dart';
+
+class _CodeApi extends LinkoraApi {
+  _CodeApi() { server = LinkoraApi.previewServer; }
+
+  @override
+  Future<bool> restore() async => true;
+
+  @override
+  Future<dynamic> get(String path) async {
+    if (path == '/api/me') {
+      return {'id': 'person-1', 'username': 'person1', 'display': 'Tester'};
+    }
+    if (path == '/api/rooms' || path == '/api/requests') return <dynamic>[];
+    throw StateError('Unexpected GET $path');
+  }
+
+  @override
+  Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
+    if (path == '/api/pair/code') return {'code': '123456'};
+    throw StateError('Unexpected POST $path');
+  }
+}
+
+void main() {
+  testWidgets('My code dialog opens and closes without a framework error', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
+    await tester.pumpAndSettle();
+    expect(find.text('My code'), findsOneWidget);
+
+    await tester.tap(find.text('My code'));
+    await tester.pumpAndSettle();
+    expect(find.text('123456'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+}
