@@ -52,7 +52,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   Future<void> _restore() async {
     final ok = await api.restore();
     if (!mounted) return;
-    server.text = api.server ?? '';
+    server.text = api.server ?? LinkoraApi.previewServer;
     if (ok) {
       try { me = Map<String, dynamic>.from(await api.get('/api/me') as Map); }
       catch (_) { me = null; }
