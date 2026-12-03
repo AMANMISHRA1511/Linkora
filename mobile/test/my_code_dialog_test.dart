@@ -70,7 +70,7 @@ void main() {
     expect(find.text('No meetings yet'), findsOneWidget);
     await tester.tap(find.text('Calls').last);
     await tester.pumpAndSettle();
-    expect(find.text('No one to call yet'), findsOneWidget);
+    expect(find.text('Internet calls'), findsOneWidget);
     expect(find.text('Six-digit connection code'), findsOneWidget);
     await tester.tap(find.text('Media').last);
     await tester.pumpAndSettle();
