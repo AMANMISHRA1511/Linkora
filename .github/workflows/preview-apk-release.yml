@@ -16,16 +16,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 47186397938 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
+          gh run download 47188611529 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
           test -s dist/app-debug.apk
-          mv dist/app-debug.apk dist/Linkora-Flutter-v0.15.0-preview-debug.apk
+          mv dist/app-debug.apk dist/Linkora-Flutter-v0.15.1-preview-debug.apk
       - name: Publish a clearly labelled preview APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.15.0-preview.1 dist/Linkora-Flutter-v0.15.0-preview-debug.apk \
+          gh release create v0.15.1-preview.1 dist/Linkora-Flutter-v0.15.1-preview-debug.apk \
             --repo AMANMISHRA1511/Linkora \
             --target "${{ github.sha }}" \
-            --title "Linkora v0.15.0 Android development preview" \
+            --title "Linkora v0.15.1 Android development preview" \
             --prerelease \
-            --notes "Development APK with compact dark home and More tools, code-free username connection requests with approval, native single-contact invite, referral share sheet, device network type and actual backend reachability, official JioSaavn link opener, PeerTube discovery, and consent-based view-only assistance. Flutter analyzer/widget tests, Android debug build and Android emulator install/launch passed for this APK. Jamendo live search needs an authorized client ID. No JioSaavn catalog API or in-app stream is provided. Two-phone audio/video, screen sharing, offline Wi-Fi/Bluetooth mesh, casting, native push, full remote control, durable storage and iPhone installation remain unverified or pending. Debug-signed preview, not production or Uptodown."
+            --notes "Development APK with compact dark home and More tools, username-based approved connection requests, single-contact invite, referral share sheet, actual network transport and server reachability, official JioSaavn links, PeerTube discovery and view-only assistance. Default login no longer exposes the backend origin; it remains under Server settings. Flutter analyzer/widget tests, Android debug build and emulator launch passed for this APK. Jamendo search needs an authorized client ID; JioSaavn catalog API and in-app stream are not provided. Two-phone media, offline Wi-Fi/Bluetooth, casting, native push, remote control, durable storage and physical iPhone installation remain unverified or pending. Debug-signed preview, not production or Uptodown."
