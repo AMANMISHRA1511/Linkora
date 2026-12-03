@@ -75,7 +75,7 @@ def yt_status(ident,key):
 
 def pt_search(q,host):
     if host not in peers(): raise ValueError('Unknown PeerTube instance')
-    payload=get_json(f'https://{host}/api/v1/search/videos',{'search':q,'count':12,'nsfw':'false'})
+    payload=get_json(f'https://{host}/api/v1/search/videos',{'search':q,'count':12,'nsfw':'false','isLocal':'true'})
     rows=[]
     for item in payload['data'][:12]:
         ident=item.get('uuid','')

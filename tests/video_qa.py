@@ -36,9 +36,10 @@ with TestClient(server.app) as c:
             r=c.get('/api/video/search?q=video');assert r.status_code==200 and len(r.json()['videos'])==1 and r.json()['videos'][0]['title']=='Video & music';assert 'fixture-key' not in r.text;assert f.call_args.args[1]['videoEmbeddable']=='true'
         with patch.object(video,'get_json',side_effect=RuntimeError('secret-key')):
             r=c.get('/api/video/search?q=video');assert r.status_code==502 and 'secret-key' not in r.text
-    with patch.object(video,'get_json',return_value={'data':[{'uuid':'52a10666-3a18-4e73-93da-e8d3c12c305a','name':'Example','channel':{'displayName':'Channel'},'nsfw':False,'privacy':{'id':1},'files':[{'fileUrl':'https://framatube.org/static/webseed/example.mp4'}]},{'uuid':'62a10666-3a18-4e73-93da-e8d3c12c305a','nsfw':True,'privacy':{'id':1}}]}):
+    with patch.object(video,'get_json',return_value={'data':[{'uuid':'52a10666-3a18-4e73-93da-e8d3c12c305a','name':'Example','channel':{'displayName':'Channel'},'nsfw':False,'privacy':{'id':1},'files':[{'fileUrl':'https://framatube.org/static/webseed/example.mp4'}]},{'uuid':'62a10666-3a18-4e73-93da-e8d3c12c305a','nsfw':True,'privacy':{'id':1}}]}) as f:
         r=c.get('/api/video/search?q=test&provider=peertube&host=framatube.org');assert r.status_code==200 and len(r.json()['videos'])==1
         assert r.json()['videos'][0]['stream']=='https://framatube.org/static/webseed/example.mp4'
+        assert f.call_args.args[1]['isLocal']=='true'
     with patch.object(video,'get_json',return_value={'data':[{'uuid':'52a10666-3a18-4e73-93da-e8d3c12c305a','name':'Example','channel':{},'nsfw':False,'privacy':{'id':1},'files':[{'fileUrl':'https://evil.example/tracking.mp4'}]}]}):
         assert c.get('/api/video/search?q=test&provider=peertube&host=framatube.org').json()['videos'][0]['stream'] is None
     assert c.get('/api/video/playback?host=evil.test&id=52a10666-3a18-4e73-93da-e8d3c12c305a').status_code==400
