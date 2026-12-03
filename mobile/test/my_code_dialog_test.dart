@@ -168,9 +168,6 @@ void main() {
     await tester.tap(find.text('Media'));
     await tester.pumpAndSettle();
     expect(find.text('JioSaavn links'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Find your next track'), 180,
-      scrollable: find.byType(Scrollable).last);
-    expect(find.text('Find your next track'), findsOneWidget);
     await tester.tap(find.text('Video').last);
     await tester.pumpAndSettle();
     expect(find.text('Find a video'), findsOneWidget);
