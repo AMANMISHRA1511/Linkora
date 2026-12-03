@@ -370,8 +370,6 @@ class _LinkoraHomeState extends State<LinkoraHome> {
             child: ExpansionTile(tilePadding: EdgeInsets.zero,
               title: const Text('Server settings', style: TextStyle(
                 color: Color(0xffb9c5dd), fontSize: 13)),
-              subtitle: Text(server.text, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Color(0xff7f91b6), fontSize: 11)),
               children: [_authField(server, 'Trusted server HTTPS address',
                 Icons.dns_outlined)])),
           const SizedBox(height: 16),
