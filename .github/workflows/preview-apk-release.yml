@@ -16,16 +16,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 47068367253 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
+          gh run download 47074017183 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
           test -s dist/app-debug.apk
-          mv dist/app-debug.apk dist/Linkora-Flutter-v0.10.0-preview-debug.apk
+          mv dist/app-debug.apk dist/Linkora-Flutter-v0.11.0-preview-debug.apk
       - name: Publish a clearly labelled preview APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.10.0-preview.1 dist/Linkora-Flutter-v0.10.0-preview-debug.apk \
+          gh release create v0.11.0-preview.1 dist/Linkora-Flutter-v0.11.0-preview-debug.apk \
             --repo AMANMISHRA1511/Linkora \
             --target "${{ github.sha }}" \
-            --title "Linkora v0.10.0 Android development preview" \
+            --title "Linkora v0.11.0 Android development preview" \
             --prerelease \
-            --notes "Android development APK adds native Flutter WebRTC audio/video call UI to the existing chat, meetings, files, and local music preview. Flutter analysis and tests and Android debug build passed; Android emulator launch passed. Real two-device media, TURN relay, physical file transfer and iPhone builds are not verified. Screen sharing, remote assistance, offline networking, native notifications, casting and production storage remain incomplete. Debug-signed; not a production or Uptodown release."
+            --notes "Development APK with refreshed Home, Calls contact search and six-digit connection-code entry, in-app WebRTC audio/video call controls for approved rooms, local Music and Video tabs, meetings, chat and file sharing. Flutter analysis/tests, Android debug and unsigned iOS simulator builds and Android emulator install/launch passed. Public STUN configured on the preview backend; TURN relay, actual two-device media, physical video playback and file transfer remain unverified. No screen sharing, remote assistance, offline mesh, casting or native push. Debug-signed preview, not production or Uptodown."
