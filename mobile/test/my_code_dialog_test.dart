@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:linkora_flutter/linkora_api.dart';
@@ -39,7 +40,41 @@ class _GuestApi extends LinkoraApi {
   Future<bool> restore() async => false;
 }
 
+class _InviteApi extends _CodeApi {
+  final incoming = StreamController<Map<String, dynamic>>.broadcast();
+  Map<String, dynamic>? declined;
+  @override
+  Stream<Map<String, dynamic>> get events => incoming.stream;
+  @override
+  Future<dynamic> get(String path) async {
+    if (path == '/api/rooms') return <dynamic>[
+      {'id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'title': 'Riya', 'kind': 'chat'}];
+    return super.get(path);
+  }
+  @override
+  bool sendSocket(Map<String, dynamic> event) {
+    declined = event;
+    return true;
+  }
+}
+
 void main() {
+  testWidgets('Incoming call asks for consent and decline signals caller', (tester) async {
+    final api = _InviteApi();
+    await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: api)));
+    await tester.pumpAndSettle();
+    api.incoming.add({'type': 'call_invite',
+      'room_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'from': 'person-2',
+      'display': 'Riya', 'video': true});
+    await tester.pumpAndSettle();
+    expect(find.text('Incoming video call'), findsOneWidget);
+    await tester.tap(find.text('Decline'));
+    await tester.pumpAndSettle();
+    expect(api.declined?['type'], 'call_decline');
+    expect(tester.takeException(), isNull);
+    await api.incoming.close();
+  });
+
   testWidgets('Login and registration keep the server address in settings', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _GuestApi())));
     await tester.pumpAndSettle();

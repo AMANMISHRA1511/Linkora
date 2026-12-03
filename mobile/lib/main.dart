@@ -65,11 +65,14 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   final otp = TextEditingController();
   final callSearch = TextEditingController(), callCode = TextEditingController();
   Timer? refreshTimer;
+  StreamSubscription<Map<String, dynamic>>? incomingEvents;
+  bool incomingOpen = false;
 
   @override
   void initState() {
     super.initState();
     api.updates.addListener(_refreshOnEvent);
+    incomingEvents = api.events.listen(_onSocketEvent);
     _restore();
     refreshTimer = Timer.periodic(const Duration(seconds: 25), (_) {
       if (me != null) refresh();
@@ -89,6 +92,46 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   }
 
   void _refreshOnEvent() { if (me != null) refresh(); }
+
+  void _onSocketEvent(Map<String, dynamic> event) {
+    if (event['type'] != 'call_invite' || me == null || incomingOpen ||
+        ModalRoute.of(context)?.isCurrent != true) return;
+    final roomId = event['room_id']?.toString();
+    final caller = event['from']?.toString();
+    if (roomId == null || caller == null || caller == me!['id']) return;
+    incomingOpen = true;
+    unawaited(_showIncomingCall(event, roomId, caller));
+  }
+
+  Future<void> _showIncomingCall(Map<String, dynamic> event, String roomId,
+      String caller) async {
+    try {
+      var room = rooms.cast<Map>().where((r) => r['id'] == roomId).firstOrNull;
+      if (room == null) {
+        await refresh();
+        room = rooms.cast<Map>().where((r) => r['id'] == roomId).firstOrNull;
+      }
+      if (!mounted || room == null || ModalRoute.of(context)?.isCurrent != true) return;
+      final selectedRoom = room;
+      final video = event['video'] == true;
+      final accepted = await showDialog<bool>(context: context, barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          icon: Icon(video ? Icons.videocam_outlined : Icons.call_outlined,
+            color: indigo, size: 32),
+          title: Text(video ? 'Incoming video call' : 'Incoming audio call'),
+          content: Text('${event['display']} is calling in ${selectedRoom['title']}.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Decline')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Answer'))]));
+      if (!mounted) return;
+      if (accepted == true) {
+        _openCall(selectedRoom, video, ring: false);
+      } else {
+        api.sendSocket({'type': 'call_decline', 'room_id': roomId, 'to': caller});
+      }
+    } finally { incomingOpen = false; }
+  }
 
   Future<void> refresh() async {
     try {
@@ -198,7 +241,8 @@ class _LinkoraHomeState extends State<LinkoraHome> {
 
   @override
   void dispose() {
-    refreshTimer?.cancel(); api.updates.removeListener(_refreshOnEvent); api.dispose();
+    refreshTimer?.cancel(); incomingEvents?.cancel();
+    api.updates.removeListener(_refreshOnEvent); api.dispose();
     for (final c in [server, username, display, password, otp, callSearch, callCode]) { c.dispose(); }
     super.dispose();
   }
@@ -505,9 +549,9 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   ];
   }
 
-  void _openCall(Map room, bool video, {bool assistance = false}) => Navigator.push(context,
+  void _openCall(Map room, bool video, {bool assistance = false, bool ring = true}) => Navigator.push(context,
     MaterialPageRoute<void>(builder: (_) => CallPage(api: api, room: room,
-      myId: '${me!['id']}', video: video, assistance: assistance)));
+      myId: '${me!['id']}', video: video, assistance: assistance, ring: ring)));
 
   List<Widget> _profileContent() => [
     const SizedBox(height: 6), _sectionTitle('Your profile', 'Identity and server connection'),

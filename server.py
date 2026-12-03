@@ -505,7 +505,17 @@ async def websocket(ws:WebSocket):
                 if ident not in active[r] and len(active[r])>=MAX_CALL: await send_one(ws,{'type':'error','message':'Call participant limit reached'}); continue
                 if ident not in active[r]: await stop_recording(r,'Participant joined')
                 active[r][ident]=ws; await room_presence(r)
+                if data.get('ring') is True:
+                    try: rate(('call-invite',ident),6,60)
+                    except HTTPException: await send_one(ws,{'type':'error','message':'Too many call invitations'}); continue
+                    waiting=[member for member in member_ids(r) if member!=ident and member not in active[r]]
+                    await notify(waiting,{'type':'call_invite','room_id':r,'from':ident,
+                        'display':u['display'],'video':data.get('video') is True})
             elif typ=='call_leave': await leave_call(r,ident,ws)
+            elif typ=='call_decline':
+                target=data.get('to')
+                if isinstance(target,str) and target in active[r] and target!=ident:
+                    await send_one(active[r][target],{'type':'call_declined','room_id':r,'from':ident})
             elif typ=='signal':
                 target=data.get('to'); signal=data.get('signal')
                 if active[r].get(ident) is not ws or not isinstance(target,str) or target==ident or target not in active[r] or not isinstance(signal,dict): continue

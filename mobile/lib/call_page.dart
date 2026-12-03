@@ -9,12 +9,14 @@ import 'linkora_api.dart';
 
 class CallPage extends StatefulWidget {
   const CallPage({super.key, required this.api, required this.room,
-    required this.myId, required this.video, this.assistance = false});
+    required this.myId, required this.video, this.assistance = false,
+    this.ring = true});
   final LinkoraApi api;
   final Map room;
   final String myId;
   final bool video;
   final bool assistance;
+  final bool ring;
 
   @override
   State<CallPage> createState() => _CallPageState();
@@ -41,6 +43,7 @@ class _CallPageState extends State<CallPage> {
   String status = 'Requesting microphone permission';
   String? error;
   bool ready = false, ending = false, muted = false, cameraOff = false;
+  bool joinedOnce = false;
   bool speakerOn = true;
 
   String get roomId => '${widget.room['id']}';
@@ -69,8 +72,11 @@ class _CallPageState extends State<CallPage> {
       localRenderer.srcObject = local;
       await Helper.setSpeakerphoneOn(true);
       setState(() { ready = true; status = 'Connecting to room'; });
-      if (!widget.api.sendSocket({'type': 'call_join', 'room_id': roomId})) {
+      if (!widget.api.sendSocket({'type': 'call_join', 'room_id': roomId,
+        'ring': widget.ring, 'video': widget.video})) {
         widget.api.connectSocket();
+      } else {
+        joinedOnce = true;
       }
     } catch (e) {
       if (mounted) {
@@ -84,7 +90,9 @@ class _CallPageState extends State<CallPage> {
     if (!mounted || ending) return;
     if (event['type'] == 'ready' && ready) {
       await _closePeers();
-      widget.api.sendSocket({'type': 'call_join', 'room_id': roomId});
+      widget.api.sendSocket({'type': 'call_join', 'room_id': roomId,
+        'ring': widget.ring && !joinedOnce, 'video': widget.video});
+      joinedOnce = true;
       setState(() => status = 'Reconnecting to room');
     }
     if (event['type'] == 'error') {
@@ -92,6 +100,10 @@ class _CallPageState extends State<CallPage> {
       return;
     }
     if (event['room_id'] != roomId) return;
+    if (event['type'] == 'call_declined') {
+      setState(() => status = 'Invite declined. You can end the call or wait.');
+      return;
+    }
     if (event['type'] == 'call_presence') {
       final ids = (event['participants'] as List? ?? []).map((x) => '$x').toList();
       for (final id in peers.keys.toList()) {

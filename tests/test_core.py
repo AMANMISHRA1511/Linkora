@@ -74,7 +74,13 @@ def test_ws_authenticated_room_signaling_and_consent():
         rid=a.get('/api/requests').json()[0]['id']; room=a.post(f'/api/requests/{rid}/decision',json={'accept':True}).json()['room_id']
         with a.websocket_connect('/ws',headers={'cookie':'linkora_session='+token_a}) as wa, a.websocket_connect('/ws',headers={'cookie':'linkora_session='+token_b}) as wb:
             assert wa.receive_json()['type']=='ready'; assert wb.receive_json()['type']=='ready'
-            wa.send_json({'type':'call_join','room_id':room}); assert wa.receive_json()['participants']==[u['id']]; assert wb.receive_json()['type']=='call_presence'
+            wa.send_json({'type':'call_join','room_id':room,'ring':True,'video':True})
+            assert wa.receive_json()['participants']==[u['id']]
+            assert wb.receive_json()['type']=='call_presence'
+            invite=wb.receive_json()
+            assert invite['type']=='call_invite' and invite['from']==u['id'] and invite['video'] is True
+            wb.send_json({'type':'call_decline','room_id':room,'to':u['id']})
+            assert wa.receive_json()['type']=='call_declined'
             wb.send_json({'type':'call_join','room_id':room}); assert len(wa.receive_json()['participants'])==2; assert len(wb.receive_json()['participants'])==2
             wa.send_json({'type':'signal','room_id':room,'to':v['id'],'signal':{'description':{'type':'offer','sdp':'test only'}}})
             received=wb.receive_json(); assert received['type']=='signal' and received['from']==u['id']
