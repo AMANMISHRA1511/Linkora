@@ -165,6 +165,8 @@ void main() {
     expect(find.text('Refer a friend'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Music and video'), 180,
       scrollable: find.byType(Scrollable).last);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -220));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Music and video'));
     await tester.pumpAndSettle();
     expect(find.text('JioSaavn links'), findsOneWidget);
