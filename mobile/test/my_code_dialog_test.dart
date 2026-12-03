@@ -15,12 +15,16 @@ class _CodeApi extends LinkoraApi {
       return {'id': 'person-1', 'username': 'person1', 'display': 'Tester'};
     }
     if (path == '/api/rooms' || path == '/api/requests') return <dynamic>[];
+    if (path == '/api/rooms/room-1/game') return null;
     throw StateError('Unexpected GET $path');
   }
 
   @override
   Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
     if (path == '/api/pair/code') return {'code': '123456'};
+    if (path == '/api/rooms/room-1/game') return {
+      'board': '.........', 'turn': 'X', 'winner': '', 'x': 'person-1', 'o': 'person-2',
+    };
     throw StateError('Unexpected POST $path');
   }
 }
@@ -64,6 +68,17 @@ void main() {
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     expect(find.text('LINKORA ID'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Game screen starts a backend game and renders its board', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: GamePage(api: _CodeApi(),
+      room: {'id': 'room-1', 'title': 'Friends'})));
+    await tester.pumpAndSettle();
+    expect(find.text('Start game'), findsOneWidget);
+    await tester.tap(find.text('Start game'));
+    await tester.pumpAndSettle();
+    expect(find.text('X to play'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
