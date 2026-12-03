@@ -163,7 +163,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Invite from contacts'), findsOneWidget);
     expect(find.text('Refer a friend'), findsOneWidget);
-    await tester.ensureVisible(find.text('Music and video'));
+    await tester.scrollUntilVisible(find.text('Music and video'), 180,
+      scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('Music and video'));
     await tester.pumpAndSettle();
     expect(find.text('JioSaavn links'), findsOneWidget);
