@@ -51,4 +51,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Navigation switches among real chat, meeting and profile screens', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chats').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No chats yet'), findsOneWidget);
+    await tester.tap(find.text('Meetings').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No meetings yet'), findsOneWidget);
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    expect(find.text('LINKORA ID'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
