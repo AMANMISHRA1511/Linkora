@@ -34,7 +34,30 @@ class _CodeApi extends LinkoraApi {
   }
 }
 
+class _GuestApi extends LinkoraApi {
+  @override
+  Future<bool> restore() async => false;
+}
+
 void main() {
+  testWidgets('Login and registration keep the server address in settings', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _GuestApi())));
+    await tester.pumpAndSettle();
+    expect(find.text('Good to have you back.'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Server settings'), findsOneWidget);
+    expect(find.text('Trusted server HTTPS address'), findsNothing);
+    await tester.tap(find.text('New here? Create an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your space starts here.'), findsOneWidget);
+    expect(find.text('Your name'), findsOneWidget);
+    await tester.ensureVisible(find.text('Server settings'));
+    await tester.tap(find.text('Server settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trusted server HTTPS address'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('My code screen opens and closes without a framework error', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
     await tester.pumpAndSettle();

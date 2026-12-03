@@ -1,5 +1,23 @@
 # Linkora execution checklist
 
+## Current v0.13 acceptance (2026-12-03)
+
+The 44-section master requirement audit is in [COVERAGE_V08.md](COVERAGE_V08.md). It records the original baseline; the live release status below takes precedence for the Flutter client. Concept images are design references, not evidence of implemented features or actual people/devices.
+
+| Requirement | Status | Evidence / next gate |
+|---|---|---|
+| Internet messaging without a six-digit code | Implemented in source, automated API test passed locally | Exact username sends a pending request; recipient approval creates chat access. Run GitHub CI and deployed two-account acceptance. |
+| Login and registration design | Implemented in Flutter source | Branded dark screen, main server field moved to optional settings. Android/iOS build and UI acceptance pending. |
+| Internet audio/video | WebRTC UI and signaling source | STUN configured; no TURN, independent-device stream or locked-screen call test. Do not claim a working call. |
+| Android screen sharing | Consent flow and foreground service source | Android build previously passed; physical projection in a two-phone call unverified. |
+| Remote assistance | View-only entry | Remote touch and keyboard not implemented; owner must authorize screen capture. |
+| Music/video API | PeerTube live search and real video bytes verified; Jamendo requires user's registered client ID | Actual app playback and music stream still unverified. Unofficial JioSaavn endpoints prohibited; official links only. |
+| No-SIM access | Internet over Wi-Fi requires no SIM | No native offline peer path in Flutter. Wi-Fi without internet, Bluetooth/Wi-Fi Direct, mesh/gateway media pending physical implementation. |
+| Backend persistence | Preview Render backend deployed, ephemeral SQLite | Production PostgreSQL/object storage migration and restart persistence missing. |
+| New v0.13 Android/iOS builds | Pending CI run | Flutter workflow on commit 3f07fb995167001764e371237877139553afd328. |
+| Production/Uptodown | Blocked | Physical calls, offline routes, secure persistence, notifications, signing and release acceptance missing. |
+
+
 Last updated: 2026-12-03. Source baseline: v0.8.0. The requirement-by-requirement 44-section matrix is [COVERAGE_V08.md](COVERAGE_V08.md); statuses here track acceptance work. A passing API test does not establish that device media, security, or release acceptance passed.
 
 | Item | Status | Evidence or next gate |
