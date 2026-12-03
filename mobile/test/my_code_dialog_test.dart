@@ -78,6 +78,7 @@ void main() {
       room: {'id': 'room-1', 'title': 'Friends'})));
     await tester.pumpAndSettle();
     expect(find.text('Start game'), findsOneWidget);
+    await tester.ensureVisible(find.text('Start game'));
     await tester.tap(find.text('Start game'));
     await tester.pumpAndSettle();
     expect(find.text('X to play'), findsOneWidget);
