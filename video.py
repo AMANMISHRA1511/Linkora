@@ -80,9 +80,22 @@ def pt_search(q,host):
     for item in payload['data'][:12]:
         ident=item.get('uuid','')
         if not isinstance(ident,str) or not PT_ID.fullmatch(ident) or item.get('nsfw') is not False: continue
-        if item.get('privacy',{}).get('id')!=1: continue
+        privacy=item.get('privacy')
+        if (privacy.get('id') if isinstance(privacy,dict) else privacy)!=1: continue
+        # A PeerTube file URL can be played directly in the native client. Never
+        # forward arbitrary media URLs supplied by an untrusted instance.
+        stream = None
+        for file in item.get('files') or []:
+            candidate = file.get('fileUrl') if isinstance(file,dict) else None
+            try:
+                parsed = urlsplit(candidate or '')
+                valid = parsed.scheme=='https' and parsed.hostname==host and not parsed.username and not parsed.password and parsed.port in (None,443)
+            except ValueError: continue
+            if valid:
+                stream=candidate; break
         rows.append({'provider':'PeerTube','id':ident,'url':f'https://{host}/w/{ident}',
-                     'title':str(item.get('name','')),'channel':str((item.get('channel') or {}).get('displayName',''))})
+                     'title':str(item.get('name','')),'channel':str((item.get('channel') or {}).get('displayName','')),
+                     'stream':stream})
     return rows
 
 

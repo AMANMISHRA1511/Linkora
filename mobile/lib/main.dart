@@ -4,11 +4,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:just_audio/just_audio.dart';
 import 'package:open_filex/open_filex.dart';
-import 'package:video_player/video_player.dart';
 import 'linkora_api.dart';
 import 'call_page.dart';
+import 'media_page.dart';
 
 void main() => runApp(const LinkoraApp());
 
@@ -250,7 +249,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   Widget _accountView() => IndexedStack(index: selectedTab, children: [
     _tabScroll(_homeContent()), _tabScroll(_roomContent('chat')),
     _tabScroll(_callContent()), _tabScroll(_roomContent('meeting')),
-    const MediaHub(),
+    MediaHub(api: api),
   ]);
 
   Widget _tabScroll(List<Widget> children) => RefreshIndicator(onRefresh: refresh,
@@ -300,6 +299,10 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       'Start a room', _createMeeting)), const SizedBox(width: 12),
       Expanded(child: _actionTile(Icons.meeting_room_outlined, 'Join meeting',
         'Enter a code', _joinMeeting))]),
+    const SizedBox(height: 12),
+    _actionTile(Icons.screen_share_outlined, 'Remote assistance',
+      'View-only screen sharing with an approved contact',
+      () => setState(() => selectedTab = 2)),
     if (requests.isNotEmpty) ...[const SizedBox(height: 28),
       _sectionTitle('Requests', '${requests.length} waiting for your approval'),
       const SizedBox(height: 10), ..._requestCards()],
@@ -341,6 +344,9 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       .toLowerCase().contains(callSearch.text.trim().toLowerCase())).toList();
     return [const SizedBox(height: 6),
     _sectionTitle('Internet calls', 'Call approved Linkora contacts from this app'),
+    const SizedBox(height: 7),
+    const Text('For view-only assistance, open a contact’s menu. The owner must start screen sharing with system consent.',
+      style: TextStyle(color: inkMuted, fontSize: 12)),
     const SizedBox(height: 16),
     TextField(controller: callSearch, onChanged: (_) => setState(() {}),
       decoration: const InputDecoration(hintText: 'Search contacts and meetings',
@@ -389,14 +395,18 @@ class _LinkoraHomeState extends State<LinkoraHome> {
             icon: const Icon(Icons.call_outlined), onPressed: () => _openCall(room, false)),
           IconButton(tooltip: 'Video call ${room['title']}',
             icon: const Icon(Icons.videocam_outlined), onPressed: () => _openCall(room, true)),
+          PopupMenuButton<String>(tooltip: 'More call options',
+            onSelected: (choice) { if (choice == 'assist') _openCall(room, true, assistance: true); },
+            itemBuilder: (_) => const [PopupMenuItem(value: 'assist',
+              child: Text('View-only remote assistance'))]),
         ])));
     }),
   ];
   }
 
-  void _openCall(Map room, bool video) => Navigator.push(context,
+  void _openCall(Map room, bool video, {bool assistance = false}) => Navigator.push(context,
     MaterialPageRoute<void>(builder: (_) => CallPage(api: api, room: room,
-      myId: '${me!['id']}', video: video)));
+      myId: '${me!['id']}', video: video, assistance: assistance)));
 
   List<Widget> _profileContent() => [
     const SizedBox(height: 6), _sectionTitle('Your profile', 'Identity and server connection'),
@@ -487,238 +497,6 @@ class _LinkoraHomeState extends State<LinkoraHome> {
             const SizedBox(height: 3),
             Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xff66748b))),
           ]))));
-}
-
-class MusicPage extends StatefulWidget {
-  const MusicPage({super.key});
-  @override
-  State<MusicPage> createState() => _MusicPageState();
-}
-
-class MediaHub extends StatefulWidget {
-  const MediaHub({super.key});
-  @override
-  State<MediaHub> createState() => _MediaHubState();
-}
-
-class _MediaHubState extends State<MediaHub> {
-  int tab = 0;
-  @override
-  Widget build(BuildContext context) => Column(children: [
-    Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 4), child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Media', style: TextStyle(fontSize: 28, color: navy,
-        fontWeight: FontWeight.w800)),
-      const Text('Your music and videos, played on this device.',
-        style: TextStyle(color: inkMuted)),
-      const SizedBox(height: 18),
-      SegmentedButton<int>(segments: const [
-        ButtonSegment(value: 0, icon: Icon(Icons.music_note), label: Text('Music')),
-        ButtonSegment(value: 1, icon: Icon(Icons.movie_outlined), label: Text('Video')),
-      ], selected: {tab}, onSelectionChanged: (next) => setState(() => tab = next.first)),
-    ])),
-    Expanded(child: IndexedStack(index: tab, children: [
-      ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-        children: const [MusicPage()]),
-      ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-        children: const [VideoPage()]),
-    ])),
-  ]);
-}
-
-class VideoPage extends StatefulWidget {
-  const VideoPage({super.key});
-  @override
-  State<VideoPage> createState() => _VideoPageState();
-}
-
-class _VideoPageState extends State<VideoPage> {
-  final files = <PlatformFile>[];
-  VideoPlayerController? player;
-  int current = -1;
-  bool busy = false;
-  String? error;
-
-  Future<void> pickVideos() async {
-    try {
-      final result = await FilePicker.platform.pickFiles(type: FileType.video,
-        allowMultiple: true, withData: false);
-      if (!mounted || result == null) return;
-      final selected = result.files.where((f) => f.path != null).toList();
-      if (selected.isEmpty) throw StateError('Selected videos are not accessible.');
-      setState(() { files.addAll(selected); error = null; });
-      if (current == -1) await play(0);
-    } catch (e) { if (mounted) setState(() => error = 'Cannot open videos: $e'); }
-  }
-
-  Future<void> play(int index) async {
-    if (busy || index < 0 || index >= files.length) return;
-    setState(() { busy = true; error = null; });
-    final next = VideoPlayerController.file(File(files[index].path!),
-      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
-    try {
-      await next.initialize();
-      if (!mounted) { await next.dispose(); return; }
-      final previous = player;
-      setState(() { player = next; current = index; });
-      await previous?.pause();
-      await previous?.dispose();
-      await next.play();
-    } catch (e) {
-      await next.dispose();
-      if (mounted) setState(() => error = 'Cannot play ${files[index].name}: $e');
-    } finally { if (mounted) setState(() => busy = false); }
-  }
-
-  @override
-  void dispose() { player?.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Your videos', style: TextStyle(color: navy, fontSize: 23,
-        fontWeight: FontWeight.w800)),
-      const SizedBox(height: 4),
-      const Text('Choose videos stored on this device. Playback stays inside Linkora.',
-        style: TextStyle(color: inkMuted)),
-      const SizedBox(height: 18),
-      FilledButton.icon(onPressed: busy ? null : pickVideos,
-        icon: const Icon(Icons.video_library_outlined), label: const Text('Choose video files')),
-      if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
-        child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-      const SizedBox(height: 18),
-      if (player == null && files.isEmpty) const Card(child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 35),
-        child: Column(children: [Icon(Icons.smart_display_outlined, size: 48, color: indigo),
-          SizedBox(height: 12), Text('No videos selected', style: TextStyle(
-            color: navy, fontSize: 17, fontWeight: FontWeight.w700)),
-          SizedBox(height: 5), Text('Add a video from your device to play it here.',
-            textAlign: TextAlign.center, style: TextStyle(color: inkMuted))]))),
-      if (player != null && player!.value.isInitialized) Card(
-        clipBehavior: Clip.antiAlias, child: Column(children: [
-          AspectRatio(aspectRatio: player!.value.aspectRatio,
-            child: VideoPlayer(player!)),
-          Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-            Text(files[current].name, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-            VideoProgressIndicator(player!, allowScrubbing: true,
-              padding: const EdgeInsets.symmetric(vertical: 12)),
-            ValueListenableBuilder<VideoPlayerValue>(valueListenable: player!,
-              builder: (context, value, _) => Row(
-                mainAxisAlignment: MainAxisAlignment.center, children: [
-                  IconButton(tooltip: 'Previous video', onPressed: current > 0 && !busy
-                    ? () => play(current - 1) : null, icon: const Icon(Icons.skip_previous)),
-                  IconButton(tooltip: value.isPlaying ? 'Pause video' : 'Play video',
-                    onPressed: () => value.isPlaying ? player!.pause() : player!.play(),
-                    icon: Icon(value.isPlaying ? Icons.pause_circle_filled
-                      : Icons.play_circle_fill, size: 42, color: indigo)),
-                  IconButton(tooltip: 'Next video',
-                    onPressed: current + 1 < files.length && !busy
-                      ? () => play(current + 1) : null, icon: const Icon(Icons.skip_next)),
-                ])),
-          ])),
-        ])),
-      ...List.generate(files.length, (i) => Card(child: ListTile(
-        leading: const Icon(Icons.movie_outlined, color: indigo),
-        title: Text(files[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        selected: i == current, onTap: busy ? null : () => play(i)))),
-    ]);
-}
-
-class _MusicPageState extends State<MusicPage> {
-  final player = AudioPlayer();
-  final tracks = <PlatformFile>[];
-  int current = -1;
-  String? error;
-  bool loadingTrack = false;
-
-  Future<void> addFiles() async {
-    try {
-      final picked = await FilePicker.platform.pickFiles(type: FileType.audio,
-        allowMultiple: true, withData: false);
-      if (!mounted || picked == null) return;
-      final playable = picked.files.where((file) => file.path != null).toList();
-      if (playable.isEmpty) {
-        setState(() => error = 'The selected files are not accessible on this device.');
-        return;
-      }
-      setState(() { tracks.addAll(playable); error = null; });
-      if (current == -1) await play(0);
-    } catch (e) { if (mounted) setState(() => error = 'Could not open audio files: $e'); }
-  }
-
-  Future<void> play(int index) async {
-    if (index < 0 || index >= tracks.length || loadingTrack) return;
-    setState(() { loadingTrack = true; error = null; });
-    try {
-      await player.stop();
-      await player.setFilePath(tracks[index].path!);
-      unawaited(player.play());
-      if (mounted) setState(() => current = index);
-    } catch (e) { if (mounted) setState(() => error = 'Could not play ${tracks[index].name}: $e'); }
-    finally { if (mounted) setState(() => loadingTrack = false); }
-  }
-
-  @override
-  void dispose() { player.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('Your music', style: TextStyle(color: navy, fontSize: 23,
-        fontWeight: FontWeight.w800)),
-      const SizedBox(height: 4),
-      const Text('Play audio files stored on this device.',
-        style: TextStyle(color: Color(0xff66748b))),
-      const SizedBox(height: 18),
-      FilledButton.icon(onPressed: addFiles, icon: const Icon(Icons.library_music_outlined),
-        label: const Text('Choose audio files')),
-      if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-      const SizedBox(height: 18),
-      if (current >= 0) Card(child: Padding(padding: const EdgeInsets.all(18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('NOW PLAYING', style: TextStyle(color: indigo,
-            fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text(tracks[current].name, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-          StreamBuilder<Duration>(stream: player.positionStream,
-            builder: (context, snapshot) {
-              final duration = player.duration ?? Duration.zero;
-              final seconds = duration.inSeconds.toDouble();
-              final position = snapshot.data?.inSeconds.toDouble() ?? 0;
-              return Slider(value: position.clamp(0, seconds), max: seconds > 0 ? seconds : 1,
-                onChanged: seconds > 0 ? (value) => player.seek(
-                  Duration(seconds: value.round())) : null);
-            }),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            IconButton(tooltip: 'Previous track', onPressed: current > 0 ? () => play(current - 1) : null,
-              icon: const Icon(Icons.skip_previous)),
-            StreamBuilder<PlayerState>(stream: player.playerStateStream,
-              builder: (context, snapshot) => IconButton(
-                tooltip: snapshot.data?.playing == true ? 'Pause' : 'Play',
-                onPressed: loadingTrack ? null : () => snapshot.data?.playing == true
-                  ? player.pause() : player.play(),
-                icon: Icon(snapshot.data?.playing == true ? Icons.pause_circle_filled
-                  : Icons.play_circle_fill, size: 42, color: indigo))),
-            IconButton(tooltip: 'Next track',
-              onPressed: current + 1 < tracks.length ? () => play(current + 1) : null,
-              icon: const Icon(Icons.skip_next)),
-          ]),
-        ]))),
-      if (tracks.isEmpty) Container(padding: const EdgeInsets.all(32),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-        child: const Column(children: [Icon(Icons.music_note_outlined, size: 42, color: indigo),
-          SizedBox(height: 12), Text('No tracks selected', style: TextStyle(fontWeight: FontWeight.bold)),
-          SizedBox(height: 5), Text('Choose your own music to start listening.',
-            textAlign: TextAlign.center)])),
-      ...List.generate(tracks.length, (i) => Card(child: ListTile(
-        leading: Icon(i == current ? Icons.graphic_eq : Icons.music_note_outlined,
-          color: indigo), title: Text(tracks[i].name, maxLines: 1,
-          overflow: TextOverflow.ellipsis), selected: i == current,
-        onTap: loadingTrack ? null : () => play(i)))),
-    ]);
 }
 
 class ConnectionCodePage extends StatelessWidget {

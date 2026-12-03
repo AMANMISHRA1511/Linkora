@@ -17,6 +17,7 @@ class _CodeApi extends LinkoraApi {
     if (path == '/api/rooms' || path == '/api/requests') return <dynamic>[];
     if (path == '/api/rooms/room-1/game') return null;
     if (path == '/api/rooms/room-1/messages') return <dynamic>[];
+    if (path == '/api/video/config') return {'peertube_hosts': ['framatube.org']};
     throw StateError('Unexpected GET $path');
   }
 
@@ -74,10 +75,10 @@ void main() {
     expect(find.text('Six-digit connection code'), findsOneWidget);
     await tester.tap(find.text('Media').last);
     await tester.pumpAndSettle();
-    expect(find.text('No tracks selected'), findsOneWidget);
+    expect(find.text('Find your next track'), findsOneWidget);
     await tester.tap(find.text('Video').last);
     await tester.pumpAndSettle();
-    expect(find.text('No videos selected'), findsOneWidget);
+    expect(find.text('Find a video'), findsOneWidget);
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('LINKORA ID'), findsOneWidget);

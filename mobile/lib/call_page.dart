@@ -1,17 +1,20 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'linkora_api.dart';
 
 class CallPage extends StatefulWidget {
   const CallPage({super.key, required this.api, required this.room,
-    required this.myId, required this.video});
+    required this.myId, required this.video, this.assistance = false});
   final LinkoraApi api;
   final Map room;
   final String myId;
   final bool video;
+  final bool assistance;
 
   @override
   State<CallPage> createState() => _CallPageState();
@@ -32,6 +35,8 @@ class _CallPageState extends State<CallPage> {
   StreamSubscription<Map<String, dynamic>>? events;
   Future<void> serial = Future.value();
   MediaStream? local;
+  MediaStream? screen;
+  static const projection = MethodChannel('app.linkora/projection');
   List<dynamic> iceServers = [];
   String status = 'Requesting microphone permission';
   String? error;
@@ -171,7 +176,10 @@ class _CallPageState extends State<CallPage> {
       }
     };
     for (final track in local!.getTracks()) {
-      await pc.addTrack(track, local!);
+      final sender = await pc.addTrack(track, local!);
+      if (track.kind == 'video' && screen?.getVideoTracks().isNotEmpty == true) {
+        await sender.replaceTrack(screen!.getVideoTracks().first);
+      }
     }
     return peer;
   }
@@ -203,11 +211,59 @@ class _CallPageState extends State<CallPage> {
     for (final id in peers.keys.toList()) { await _removePeer(id); }
   }
 
+  Future<void> _startScreen() async {
+    if (!Platform.isAndroid || !widget.video || screen != null) return;
+    try {
+      // System dialog is required for each capture session. The native service
+      // starts only after consent, before MediaProjection is consumed.
+      final granted = await Helper.requestCapturePermission();
+      if (!granted || !mounted || ending) return;
+      await projection.invokeMethod<void>('start');
+      final stream = await navigator.mediaDevices.getDisplayMedia({
+        'audio': false, 'video': true,
+      });
+      if (!mounted || ending) {
+        for (final track in stream.getTracks()) { track.stop(); }
+        await projection.invokeMethod<void>('stop');
+        return;
+      }
+      final track = stream.getVideoTracks().first;
+      for (final peer in peers.values) {
+        for (final sender in await peer.connection.getSenders()) {
+          if (sender.track?.kind == 'video') await sender.replaceTrack(track);
+        }
+      }
+      setState(() { screen = stream; localRenderer.srcObject = stream;
+        status = 'Screen sharing · tap Stop to revoke'; });
+    } catch (e) {
+      await projection.invokeMethod<void>('stop').catchError((Object _) {});
+      if (mounted) setState(() => error = 'Screen sharing unavailable: $e');
+    }
+  }
+
+  Future<void> _stopScreen() async {
+    final old = screen;
+    if (old == null) return;
+    screen = null;
+    final camera = local?.getVideoTracks().isNotEmpty == true
+      ? local!.getVideoTracks().first : null;
+    for (final peer in peers.values) {
+      for (final sender in await peer.connection.getSenders()) {
+        if (sender.track?.kind == 'video') await sender.replaceTrack(camera);
+      }
+    }
+    for (final track in old.getTracks()) { track.stop(); }
+    localRenderer.srcObject = local;
+    if (Platform.isAndroid) await projection.invokeMethod<void>('stop');
+    if (mounted) setState(() => status = 'Screen sharing stopped');
+  }
+
   Future<void> _end() async {
     if (ending) return;
     ending = true;
     widget.api.sendSocket({'type': 'call_leave', 'room_id': roomId});
     await events?.cancel();
+    await _stopScreen();
     await _closePeers();
     for (final track in local?.getTracks() ?? <MediaStreamTrack>[]) { track.stop(); }
     localRenderer.srcObject = null;
@@ -225,13 +281,18 @@ class _CallPageState extends State<CallPage> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xff101e38),
     appBar: AppBar(backgroundColor: const Color(0xff101e38), foregroundColor: Colors.white,
-      title: Text('${widget.room['title']}'), leading: IconButton(
+      title: Text(widget.assistance ? 'Remote assistance' : '${widget.room['title']}'), leading: IconButton(
         icon: const Icon(Icons.arrow_back), onPressed: _end)),
     body: SafeArea(child: Column(children: [
       Padding(padding: const EdgeInsets.all(16), child: Column(children: [
         Text(status, style: const TextStyle(color: Colors.white, fontSize: 17)),
         if (iceServers.isEmpty) const Text('No internet relay configured. Local routes may work.',
           style: TextStyle(color: Color(0xffabb8d3), fontSize: 12)),
+        if (screen != null) const Text('Screen visible to everyone in this call',
+          style: TextStyle(color: Color(0xffb9d9ff), fontSize: 13)),
+        if (widget.assistance) const Padding(padding: EdgeInsets.only(top: 8),
+          child: Text('View-only session. The device owner chooses Share screen and can stop at any time. No remote touch or keyboard access.',
+            textAlign: TextAlign.center, style: TextStyle(color: Color(0xffc7d1e5), fontSize: 12))),
         if (error != null) Text(error!, style: const TextStyle(color: Color(0xffffaaa9))),
       ])),
       Expanded(child: peers.isEmpty ? Center(child: Column(
@@ -274,6 +335,10 @@ class _CallPageState extends State<CallPage> {
               }
               setState(() {});
             }),
+          if (widget.video && Platform.isAndroid) _control(
+            screen == null ? Icons.screen_share_outlined : Icons.stop_screen_share_outlined,
+            screen == null ? 'Share screen' : 'Stop sharing',
+            () { if (screen == null) { _startScreen(); } else { _stopScreen(); } }),
           _control(speakerOn ? Icons.volume_up : Icons.hearing,
             speakerOn ? 'Earpiece' : 'Speaker', () async {
               speakerOn = !speakerOn;

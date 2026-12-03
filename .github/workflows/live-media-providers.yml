@@ -1,0 +1,20 @@
+name: Live Jamendo and PeerTube probes
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'music.py'
+      - 'video.py'
+      - 'tests/live_media_provider_qa.py'
+      - '.github/workflows/live-media-providers.yml'
+jobs:
+  provider-probes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python tests/live_media_provider_qa.py
