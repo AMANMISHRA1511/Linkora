@@ -16,7 +16,7 @@ dependencies:
   open_filex: ^4.7.0
   crypto: ^3.0.6
   flutter_webrtc: ^1.7.0
-  video_player: 2.11.1
+  video_player: 2.10.1
 
 dev_dependencies:
   flutter_test:
