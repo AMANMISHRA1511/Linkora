@@ -676,7 +676,7 @@ class _GamePageState extends State<GamePage> {
     return Scaffold(appBar: AppBar(title: const Text('Tic-tac-toe')),
       body: SafeArea(child: Center(child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420), child: ListView(
-          shrinkWrap: true, padding: const EdgeInsets.all(24), children: [
+          padding: const EdgeInsets.all(24), children: [
             Text('${widget.room['title']}', textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
