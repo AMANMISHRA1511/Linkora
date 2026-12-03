@@ -16,16 +16,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 47037990892 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
+          gh run download 47056218482 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
           test -s dist/app-debug.apk
-          mv dist/app-debug.apk dist/Linkora-Flutter-v0.9.4-preview-debug.apk
+          mv dist/app-debug.apk dist/Linkora-Flutter-v0.9.5-preview-debug.apk
       - name: Publish a clearly labelled preview APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.9.4-preview.1 dist/Linkora-Flutter-v0.9.4-preview-debug.apk \
+          gh release create v0.9.5-preview.1 dist/Linkora-Flutter-v0.9.5-preview-debug.apk \
             --repo AMANMISHRA1511/Linkora \
             --target "${{ github.sha }}" \
-            --title "Linkora v0.9.4 Android development preview" \
+            --title "Linkora v0.9.5 Android development preview" \
             --prerelease \
-            --notes "Android development APK with Home, Chats, Meetings, Music and Profile navigation; connection code, messaging, meeting invitations, tic-tac-toe, and local audio picker/player. Flutter analysis and widget tests, Android and unsigned iOS simulator builds, and Android emulator launch passed. Debug-signed; not a production or Uptodown release. Physical playback, real calls, screen sharing, remote assistance, offline networking, native notifications, durable backend storage and device tests remain incomplete."
+            --notes "Android development APK with Home, Chats, Meetings, Music and Profile; connection code, messaging, meeting invitations, tic-tac-toe, local music, and authenticated chat file upload/download with SHA-256 verification. Flutter analysis and widget tests, Android and unsigned iOS simulator builds, and Android emulator launch passed. Debug-signed; not a production or Uptodown release. Physical file/media tests, calls, screen sharing, remote assistance, offline networking, native notifications, durable backend storage and device testing remain incomplete."
