@@ -223,15 +223,17 @@ class LinkoraApi {
         .then((socket) {
       if (_closed || _session == null) { socket.close(); return; }
       _socket = socket;
-      socket.listen((event) {
+      socket.listen((raw) {
         try {
-          final message = jsonDecode(event as String);
+          final message = jsonDecode(raw as String);
           if (message is! Map) return;
           final event = Map<String, dynamic>.from(message);
           if (event['type'] == 'ping') socket.add('{"type":"ping"}');
           if (!_events.isClosed) _events.add(event);
           if (['request', 'rooms_changed', 'request_decision', 'message', 'game']
-              .contains(event['type'])) updates.value++;
+              .contains(event['type'])) {
+            updates.value++;
+          }
         } catch (_) { /* Ignore malformed events; the next refresh is authoritative. */ }
       }, onDone: _scheduleReconnect, onError: (_) => _scheduleReconnect());
     }).catchError((Object _) { _scheduleReconnect(); return null; });

@@ -68,8 +68,10 @@ class _CallPageState extends State<CallPage> {
         widget.api.connectSocket();
       }
     } catch (e) {
-      if (mounted) setState(() { error = 'Camera/microphone or server unavailable: $e';
-        status = 'Unable to start call'; });
+      if (mounted) {
+        setState(() { error = 'Camera/microphone or server unavailable: $e';
+          status = 'Unable to start call'; });
+      }
     }
   }
 
@@ -95,8 +97,10 @@ class _CallPageState extends State<CallPage> {
         final peer = await _peer(id);
         if (widget.myId.compareTo(id) < 0) await _offer(id, peer);
       }
-      if (mounted) setState(() => status = ids.length < 2
-        ? 'Waiting for someone to join this room' : 'Connecting media to ${ids.length - 1} peer(s)');
+      if (mounted) {
+        setState(() => status = ids.length < 2
+          ? 'Waiting for someone to join this room' : 'Connecting media to ${ids.length - 1} peer(s)');
+      }
     } else if (event['type'] == 'signal') {
       final id = '${event['from']}';
       if (id == widget.myId || event['signal'] is! Map) return;
@@ -139,10 +143,12 @@ class _CallPageState extends State<CallPage> {
     final peer = _Peer(pc, renderer);
     peers[id] = peer;
     pc.onIceCandidate = (candidate) {
-      if (candidate.candidate != null) _signal(id, {'candidate': {
-        'candidate': candidate.candidate, 'sdpMid': candidate.sdpMid,
-        'sdpMLineIndex': candidate.sdpMLineIndex,
-      }});
+      if (candidate.candidate != null) {
+        _signal(id, {'candidate': {
+          'candidate': candidate.candidate, 'sdpMid': candidate.sdpMid,
+          'sdpMLineIndex': candidate.sdpMLineIndex,
+        }});
+      }
     };
     pc.onTrack = (event) {
       if (event.streams.isNotEmpty) {
@@ -152,15 +158,17 @@ class _CallPageState extends State<CallPage> {
     };
     pc.onConnectionState = (state) {
       peer.state = state.toString().split('.').last;
-      if (mounted) setState(() {
-        if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
-          status = 'Media connected';
-        } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
-          status = 'No media route to this person';
-        } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
-          status = 'Media disconnected — reconnecting';
-        }
-      });
+      if (mounted) {
+        setState(() {
+          if (state == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
+            status = 'Media connected';
+          } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed) {
+            status = 'No media route to this person';
+          } else if (state == RTCPeerConnectionState.RTCPeerConnectionStateDisconnected) {
+            status = 'Media disconnected — reconnecting';
+          }
+        });
+      }
     };
     for (final track in local!.getTracks()) {
       await pc.addTrack(track, local!);
