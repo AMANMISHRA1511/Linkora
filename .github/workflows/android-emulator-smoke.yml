@@ -39,6 +39,10 @@ jobs:
           script: |
             adb install -r dist/app-debug.apk
             adb shell monkey -p app.linkora.linkora_flutter 1
+            for attempt in $(seq 1 15); do
+              if adb shell pidof app.linkora.linkora_flutter; then break; fi
+              sleep 2
+            done
             adb shell pidof app.linkora.linkora_flutter
             # Cold emulator secure-storage initialization can outlast process launch.
             # Require the real login UI, rather than treating its loading spinner as success.
@@ -61,4 +65,5 @@ jobs:
           path: |
             window.xml
             login-screen.png
+            logcat.txt
           if-no-files-found: ignore
