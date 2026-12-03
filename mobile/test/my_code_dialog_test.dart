@@ -47,8 +47,10 @@ class _InviteApi extends _CodeApi {
   Stream<Map<String, dynamic>> get events => incoming.stream;
   @override
   Future<dynamic> get(String path) async {
-    if (path == '/api/rooms') return <dynamic>[
-      {'id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'title': 'Riya', 'kind': 'chat'}];
+    if (path == '/api/rooms') {
+      return <dynamic>[
+        {'id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'title': 'Riya', 'kind': 'chat'}];
+    }
     return super.get(path);
   }
   @override

@@ -95,7 +95,9 @@ class _LinkoraHomeState extends State<LinkoraHome> {
 
   void _onSocketEvent(Map<String, dynamic> event) {
     if (event['type'] != 'call_invite' || me == null || incomingOpen ||
-        ModalRoute.of(context)?.isCurrent != true) return;
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     final roomId = event['room_id']?.toString();
     final caller = event['from']?.toString();
     if (roomId == null || caller == null || caller == me!['id']) return;
