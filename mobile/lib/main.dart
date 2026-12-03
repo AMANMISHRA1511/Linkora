@@ -7,7 +7,8 @@ import 'linkora_api.dart';
 void main() => runApp(const LinkoraApp());
 
 const navy = Color(0xff152340);
-const indigo = Color(0xff555bd6);
+const indigo = Color(0xff4e58c9);
+const canvas = Color(0xfff5f6f9);
 
 class LinkoraApp extends StatelessWidget {
   const LinkoraApp({super.key});
@@ -17,8 +18,8 @@ class LinkoraApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: indigo, surface: Colors.white),
-      scaffoldBackgroundColor: const Color(0xfff7f8fa), useMaterial3: true,
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xfff7f8fa),
+      scaffoldBackgroundColor: canvas, useMaterial3: true,
+      appBarTheme: const AppBarTheme(backgroundColor: canvas,
         foregroundColor: navy, elevation: 0),
       cardTheme: CardThemeData(color: Colors.white, elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
@@ -45,6 +46,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   Map<String, dynamic>? me;
   List<dynamic> rooms = [], requests = [];
   bool loading = true, busy = false, registering = false;
+  int selectedTab = 0;
   String? error;
   final server = TextEditingController(), username = TextEditingController();
   final display = TextEditingController(), password = TextEditingController();
@@ -94,7 +96,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
           ? await api.register(username.text, display.text, password.text)
           : await api.login(username.text, password.text, otp: otp.text);
       if (!mounted) return;
-      setState(() { me = account; password.clear(); otp.clear(); });
+      setState(() { me = account; selectedTab = 0; password.clear(); otp.clear(); });
       await refresh();
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
@@ -153,7 +155,9 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     if (title == null) return;
     await _action(() async {
       final result = await api.post('/api/meetings', {'title': title}) as Map;
-      _notice('Meeting code: ${result['code']}');
+      if (!mounted) return;
+      await Navigator.push<void>(context, MaterialPageRoute(
+        builder: (_) => ConnectionCodePage(code: '${result['code']}', meeting: true)));
     });
   }
 
@@ -166,7 +170,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
 
   Future<void> _signOut() async {
     await api.logout();
-    if (mounted) setState(() { me = null; rooms = []; requests = []; error = null; });
+    if (mounted) setState(() { me = null; rooms = []; requests = []; error = null; selectedTab = 0; });
   }
 
   @override
@@ -187,6 +191,15 @@ class _LinkoraHomeState extends State<LinkoraHome> {
           icon: const Icon(Icons.refresh)), if (me != null) IconButton(tooltip: 'Sign out',
           onPressed: _signOut, icon: const Icon(Icons.logout))]),
       body: me == null ? _loginView() : _accountView(),
+      bottomNavigationBar: me == null ? null : NavigationBar(
+        selectedIndex: selectedTab,
+        onDestinationSelected: (index) => setState(() => selectedTab = index),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chats'),
+          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Meetings'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+        ]),
     );
   }
 
@@ -215,74 +228,175 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   ]);
 
   Widget _accountView() => RefreshIndicator(onRefresh: refresh,
-    child: ListView(padding: const EdgeInsets.all(16), children: [
-      Container(decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(18)),
-        child: Padding(padding: const EdgeInsets.all(20), child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('YOUR SPACE', style: TextStyle(color: Color(0xffaebcda),
-              fontWeight: FontWeight.w700, letterSpacing: 1.6, fontSize: 11)),
-            const SizedBox(height: 8),
-            Text('Hello, ${me!['display']}', style: const TextStyle(color: Colors.white,
-              fontSize: 25, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 14),
-            Row(children: [Expanded(child: Text('Linkora ID  ${me!['id']}',
-              overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xffd7e0f4)))),
-              IconButton(tooltip: 'Copy Linkora ID', color: Colors.white,
-                onPressed: () async { await Clipboard.setData(ClipboardData(text: '${me!['id']}'));
-                  _notice('Linkora ID copied'); }, icon: const Icon(Icons.copy, size: 18))]),
-          ]))),
-      Padding(padding: const EdgeInsets.only(top: 8, left: 4),
-        child: Text('Connected server: ${api.server}',
-          style: Theme.of(context).textTheme.bodySmall)),
-      if (error != null) Padding(padding: const EdgeInsets.all(8), child: Text(error!,
-        style: TextStyle(color: Theme.of(context).colorScheme.error))),
-      const SizedBox(height: 28), const Text('Connect', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: navy)),
-      const SizedBox(height: 10),
-      Row(children: [Expanded(child: _actionTile(Icons.password, 'My code', _myCode)),
-        const SizedBox(width: 10), Expanded(child: _actionTile(Icons.person_add_alt, 'Connect', _pair))]),
-      const SizedBox(height: 10),
-      Row(children: [Expanded(child: _actionTile(Icons.groups_outlined, 'New meeting', _createMeeting)),
-        const SizedBox(width: 10), Expanded(child: _actionTile(Icons.login, 'Join meeting', _joinMeeting))]),
-      if (requests.isNotEmpty) ...[const SizedBox(height: 16), const Text('Requests',
-        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        ...requests.map((raw) { final request = raw as Map;
-          return Card(child: ListTile(title: Text('${request['sender']} wants to connect'),
-            subtitle: Text('${request['kind']} request'), trailing: Wrap(
-              children: [IconButton(tooltip: 'Decline', icon: const Icon(Icons.close),
-                onPressed: () => _action(() => api.post('/api/requests/${request['id']}/decision', {'accept': false}))),
-                IconButton(tooltip: 'Accept', icon: const Icon(Icons.check, color: Colors.green),
-                  onPressed: () => _action(() => api.post('/api/requests/${request['id']}/decision', {'accept': true}))) ])));
-        })],
-      const SizedBox(height: 28), const Text('Conversations and meetings',
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: navy)),
-      if (rooms.isEmpty) const Padding(padding: EdgeInsets.all(18), child: Text('No conversations yet. Share your code or connect with someone.')),
-      ...rooms.map((raw) { final room = raw as Map;
-        return Card(child: ListTile(leading: CircleAvatar(child: Icon(room['kind'] == 'meeting' ? Icons.groups : Icons.chat_bubble_outline)),
-          title: Text('${room['title']}'), subtitle: Text(room['last'] == null ? 'Open conversation' : '${(room['last'] as Map)['body']}'),
-          trailing: const Icon(Icons.chevron_right), onTap: () => Navigator.push(context,
-            MaterialPageRoute<void>(builder: (_) => ChatPage(api: api, room: room)))));
-      }),
-      const SizedBox(height: 18), const Text('Calls, offline radio, casting and native push need separate device verification.',
-        style: TextStyle(fontSize: 12)),
+    child: ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 32), children: [
+      if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12),
+        child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+      if (selectedTab == 0) ..._homeContent(),
+      if (selectedTab == 1) ..._roomContent('chat'),
+      if (selectedTab == 2) ..._roomContent('meeting'),
+      if (selectedTab == 3) ..._profileContent(),
     ]));
 
-  Widget _actionTile(IconData icon, String title, VoidCallback action) =>
+  List<Widget> _homeContent() => [
+    Text('Good to see you,', style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xff66748b))),
+    Text('${me!['display']}', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: navy)),
+    const SizedBox(height: 22),
+    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
+      color: navy, borderRadius: BorderRadius.circular(24)), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.hub_outlined, size: 30, color: Color(0xffb9c5ff)),
+        const SizedBox(height: 20),
+        const Text('Connect with someone', style: TextStyle(color: Colors.white,
+          fontSize: 21, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        const Text('Share a temporary code. You approve every new connection.',
+          style: TextStyle(color: Color(0xffc7d1e5), height: 1.4)),
+        const SizedBox(height: 20),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          FilledButton.icon(onPressed: _myCode, icon: const Icon(Icons.password), label: const Text('My code')),
+          OutlinedButton.icon(onPressed: _pair, icon: const Icon(Icons.person_add_alt),
+            label: const Text('Connect'), style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.white, side: const BorderSide(color: Color(0xff9eaccd)))),
+        ]),
+      ])),
+    const SizedBox(height: 28), _sectionTitle('Meet up', 'Create a space or join with an invite'),
+    const SizedBox(height: 12),
+    Row(children: [Expanded(child: _actionTile(Icons.add_circle_outline, 'New meeting',
+      'Start a room', _createMeeting)), const SizedBox(width: 12),
+      Expanded(child: _actionTile(Icons.meeting_room_outlined, 'Join meeting',
+        'Enter a code', _joinMeeting))]),
+    if (requests.isNotEmpty) ...[const SizedBox(height: 28),
+      _sectionTitle('Requests', '${requests.length} waiting for your approval'),
+      const SizedBox(height: 10), ..._requestCards()],
+    const SizedBox(height: 28), _sectionTitle('Recent activity', 'Your conversations and meetings'),
+    const SizedBox(height: 12),
+    if (rooms.isEmpty) _emptyState(Icons.forum_outlined, 'Nothing here yet',
+      'Share your code to start a conversation. New messages and meetings will appear here.'),
+    ...rooms.take(4).map((raw) => _roomCard(raw as Map)),
+    if (rooms.length > 4) TextButton(onPressed: () => setState(() => selectedTab = 1),
+      child: const Text('View conversations')),
+  ];
+
+  List<Widget> _roomContent(String kind) {
+    final matching = rooms.where((raw) => (raw as Map)['kind'] == kind).toList();
+    final meeting = kind == 'meeting';
+    return [const SizedBox(height: 6),
+      _sectionTitle(meeting ? 'Meetings' : 'Chats', meeting
+        ? 'Rooms you host or have joined' : 'Private conversations with your connections'),
+      const SizedBox(height: 18),
+      FilledButton.icon(onPressed: meeting ? _createMeeting : _myCode,
+        icon: Icon(meeting ? Icons.add : Icons.person_add_alt),
+        label: Text(meeting ? 'Create meeting' : 'Connect a person')),
+      if (meeting) TextButton.icon(onPressed: _joinMeeting,
+        icon: const Icon(Icons.login), label: const Text('Join with code')),
+      const SizedBox(height: 20),
+      if (matching.isEmpty) _emptyState(meeting ? Icons.groups_outlined : Icons.chat_outlined,
+        meeting ? 'No meetings yet' : 'No chats yet',
+        meeting ? 'Create a meeting and share its invitation code.'
+          : 'Share your connection code and approve a request to start chatting.'),
+      ...matching.map((raw) => _roomCard(raw as Map)),
+      if (requests.isNotEmpty) ...[const SizedBox(height: 24),
+        _sectionTitle('Waiting for you', '${requests.length} pending requests'),
+        ..._requestCards()],
+    ];
+  }
+
+  List<Widget> _profileContent() => [
+    const SizedBox(height: 6), _sectionTitle('Your profile', 'Identity and server connection'),
+    const SizedBox(height: 20),
+    Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        CircleAvatar(radius: 28, backgroundColor: const Color(0xffe7e9ff),
+          child: Text('${me!['display']}'.substring(0, 1).toUpperCase(),
+            style: const TextStyle(color: indigo, fontSize: 24, fontWeight: FontWeight.bold))),
+        const SizedBox(height: 16),
+        Text('${me!['display']}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+        Text('@${me!['username']}', style: const TextStyle(color: Color(0xff66748b))),
+        const Divider(height: 32),
+        const Text('LINKORA ID', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold,
+          letterSpacing: 1.2, color: Color(0xff66748b))),
+        const SizedBox(height: 6),
+        Row(children: [Expanded(child: SelectableText('${me!['id']}')),
+          IconButton(tooltip: 'Copy Linkora ID', onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: '${me!['id']}'));
+            _notice('Linkora ID copied');
+          }, icon: const Icon(Icons.copy_outlined))]),
+      ]))),
+    const SizedBox(height: 18),
+    Card(child: ListTile(leading: const Icon(Icons.dns_outlined),
+      title: const Text('Connected server'), subtitle: Text('${api.server}'))),
+    const SizedBox(height: 18),
+    OutlinedButton.icon(onPressed: _signOut, icon: const Icon(Icons.logout),
+      label: const Text('Sign out')),
+  ];
+
+  Widget _sectionTitle(String title, String subtitle) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(color: navy, fontSize: 23, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 3),
+      Text(subtitle, style: const TextStyle(color: Color(0xff66748b), fontSize: 13)),
+    ]);
+
+  Widget _emptyState(IconData icon, String title, String message) => Container(
+    width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: const Color(0xffe3e7ef))),
+    child: Column(children: [Icon(icon, size: 36, color: indigo),
+      const SizedBox(height: 12), Text(title, style: const TextStyle(fontSize: 17,
+        fontWeight: FontWeight.w700, color: navy)), const SizedBox(height: 6),
+      Text(message, textAlign: TextAlign.center, style: const TextStyle(
+        color: Color(0xff66748b), height: 1.4))]));
+
+  Widget _roomCard(Map room) => Card(margin: const EdgeInsets.only(bottom: 10),
+    child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+      leading: CircleAvatar(backgroundColor: const Color(0xffe9eafd),
+        child: Icon(room['kind'] == 'meeting' ? Icons.groups_outlined : Icons.chat_bubble_outline,
+          color: indigo)), title: Text('${room['title']}',
+        style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(room['last'] == null ? 'Open conversation' :
+        (room['last'] as Map)['kind'] == 'file' ? 'Shared a file' :
+        '${(room['last'] as Map)['body']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: const Icon(Icons.chevron_right, color: Color(0xff8994a6)),
+      onTap: () => Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => ChatPage(api: api, room: room)))));
+
+  List<Widget> _requestCards() => requests.map((raw) {
+    final request = raw as Map;
+    return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${request['sender']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(request['kind'] == 'join' ? 'Wants to join ${request['title']}' : 'Wants to connect'),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          TextButton(onPressed: () => _action(() => api.post(
+            '/api/requests/${request['id']}/decision', {'accept': false})),
+            child: const Text('Decline')),
+          FilledButton(onPressed: () => _action(() => api.post(
+            '/api/requests/${request['id']}/decision', {'accept': true})),
+            child: const Text('Approve')),
+        ]),
+      ])));
+  }).toList();
+
+  Widget _actionTile(IconData icon, String title, String subtitle, VoidCallback action) =>
     Card(margin: EdgeInsets.zero, child: InkWell(onTap: action,
       borderRadius: BorderRadius.circular(16), child: Padding(
-        padding: const EdgeInsets.all(16), child: Column(
+        padding: const EdgeInsets.all(18), child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, color: indigo, size: 25), const SizedBox(height: 16),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600, color: navy)),
+            Icon(icon, color: indigo, size: 28), const SizedBox(height: 22),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: navy)),
+            const SizedBox(height: 3),
+            Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xff66748b))),
           ]))));
 }
 
 class ConnectionCodePage extends StatelessWidget {
   final String code;
-  const ConnectionCodePage({super.key, required this.code});
+  final bool meeting;
+  const ConnectionCodePage({super.key, required this.code, this.meeting = false});
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Your connection code')),
+    appBar: AppBar(title: Text(meeting ? 'Meeting invitation' : 'Your connection code')),
     body: SafeArea(child: Center(child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
       child: Padding(padding: const EdgeInsets.all(24), child: Column(
@@ -290,10 +404,11 @@ class ConnectionCodePage extends StatelessWidget {
         children: [
           const Icon(Icons.phonelink_lock_outlined, size: 56, color: indigo),
           const SizedBox(height: 24),
-          Text('Connect a trusted person', textAlign: TextAlign.center,
+          Text(meeting ? 'Invite people to your meeting' : 'Connect a trusted person', textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
-          const Text('Share this six-digit code. The other person can request a connection, and you choose whether to approve it.',
+          Text(meeting ? 'Share this invitation code. You approve each person who requests to join.'
+            : 'Share this six-digit code. The other person can request a connection, and you choose whether to approve it.',
             textAlign: TextAlign.center),
           const SizedBox(height: 28),
           Semantics(label: 'Your six-digit connection code $code',
@@ -301,7 +416,8 @@ class ConnectionCodePage extends StatelessWidget {
               style: const TextStyle(fontSize: 42, fontWeight: FontWeight.w700,
                 letterSpacing: 8, color: navy))),
           const SizedBox(height: 16),
-          const Text('Expires five minutes after creation.', textAlign: TextAlign.center),
+          Text(meeting ? 'Invitation expires after 24 hours.' : 'Expires five minutes after creation.',
+            textAlign: TextAlign.center),
           const SizedBox(height: 28),
           FilledButton.icon(onPressed: () async {
             await Clipboard.setData(ClipboardData(text: code));
@@ -372,8 +488,11 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('${widget.room['title']}'), actions: [IconButton(
-      tooltip: 'Refresh messages', onPressed: reload, icon: const Icon(Icons.refresh))]),
+    appBar: AppBar(title: Text('${widget.room['title']}'), actions: [
+      IconButton(tooltip: 'Play tic-tac-toe', onPressed: () => Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => GamePage(api: widget.api, room: widget.room))),
+        icon: const Icon(Icons.grid_3x3)),
+      IconButton(tooltip: 'Refresh messages', onPressed: reload, icon: const Icon(Icons.refresh))]),
     body: Column(children: [
       if (widget.room['kind'] == 'meeting' && widget.room['code'] != null)
         Padding(padding: const EdgeInsets.all(8), child: SelectableText('Invitation code: ${widget.room['code']}')),
@@ -395,4 +514,84 @@ class _ChatPageState extends State<ChatPage> {
       ]))),
     ]),
   );
+}
+
+class GamePage extends StatefulWidget {
+  const GamePage({super.key, required this.api, required this.room});
+  final LinkoraApi api;
+  final Map room;
+  @override
+  State<GamePage> createState() => _GamePageState();
+}
+
+class _GamePageState extends State<GamePage> {
+  Map? game;
+  String? error;
+  bool busy = false;
+  Timer? timer;
+
+  String get path => '/api/rooms/${widget.room['id']}/game';
+
+  @override
+  void initState() {
+    super.initState();
+    widget.api.updates.addListener(load);
+    timer = Timer.periodic(const Duration(seconds: 15), (_) => load());
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final response = await widget.api.get(path);
+      if (mounted) setState(() { game = response is Map ? response : null; error = null; });
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+  }
+
+  Future<void> play([int? cell]) async {
+    if (busy) return;
+    setState(() { busy = true; error = null; });
+    try {
+      final response = await widget.api.post(cell == null ? path : '$path/move',
+        cell == null ? null : {'cell': cell});
+      if (mounted) setState(() => game = response as Map);
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => busy = false); }
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel(); widget.api.updates.removeListener(load); super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final board = '${game?['board'] ?? '.........'}';
+    final winner = '${game?['winner'] ?? ''}';
+    return Scaffold(appBar: AppBar(title: const Text('Tic-tac-toe')),
+      body: SafeArea(child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420), child: ListView(
+          shrinkWrap: true, padding: const EdgeInsets.all(24), children: [
+            Text('${widget.room['title']}', textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            Text(game == null ? 'Start a game with another room member.'
+              : winner.isNotEmpty ? (winner == 'draw' ? 'Draw' : '$winner wins')
+              : '${game!['turn']} to play', textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            for (var row = 0; row < 3; row++) Row(children: [
+              for (var col = 0; col < 3; col++) Expanded(child: Padding(
+                padding: const EdgeInsets.all(4), child: AspectRatio(aspectRatio: 1,
+                  child: OutlinedButton(onPressed: game != null && winner.isEmpty &&
+                    board[row * 3 + col] == '.' && !busy ? () => play(row * 3 + col) : null,
+                    child: Text(board[row * 3 + col] == '.' ? '' : board[row * 3 + col],
+                      style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold))))))]),
+            const SizedBox(height: 20),
+            if (game == null || winner.isNotEmpty)
+              FilledButton(onPressed: busy ? null : () => play(),
+                child: Text(game == null ? 'Start game' : 'New game')),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+              child: Text(error!, textAlign: TextAlign.center,
+                style: TextStyle(color: Theme.of(context).colorScheme.error))),
+          ]))))) ;
+  }
 }
