@@ -6,14 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:video_player/video_player.dart';
 import 'linkora_api.dart';
 import 'call_page.dart';
 
 void main() => runApp(const LinkoraApp());
 
-const navy = Color(0xff152340);
-const indigo = Color(0xff4e58c9);
-const canvas = Color(0xfff5f6f9);
+const navy = Color(0xff10213f);
+const indigo = Color(0xff4858c9);
+const canvas = Color(0xfff8f9fb);
+const inkMuted = Color(0xff66748b);
 
 class LinkoraApp extends StatelessWidget {
   const LinkoraApp({super.key});
@@ -24,10 +26,16 @@ class LinkoraApp extends StatelessWidget {
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: indigo, surface: Colors.white),
       scaffoldBackgroundColor: canvas, useMaterial3: true,
+      textTheme: const TextTheme(bodyMedium: TextStyle(color: navy),
+        bodyLarge: TextStyle(color: navy)),
+      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
+        backgroundColor: indigo, foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))),
       appBarTheme: const AppBarTheme(backgroundColor: canvas,
         foregroundColor: navy, elevation: 0),
       cardTheme: CardThemeData(color: Colors.white, elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: Color(0xffe3e7ef)))),
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -56,6 +64,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   final server = TextEditingController(), username = TextEditingController();
   final display = TextEditingController(), password = TextEditingController();
   final otp = TextEditingController();
+  final callSearch = TextEditingController(), callCode = TextEditingController();
   Timer? refreshTimer;
 
   @override
@@ -181,7 +190,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   @override
   void dispose() {
     refreshTimer?.cancel(); api.updates.removeListener(_refreshOnEvent); api.dispose();
-    for (final c in [server, username, display, password, otp]) { c.dispose(); }
+    for (final c in [server, username, display, password, otp, callSearch, callCode]) { c.dispose(); }
     super.dispose();
   }
 
@@ -202,12 +211,14 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       bottomNavigationBar: me == null ? null : NavigationBar(
         selectedIndex: selectedTab,
         onDestinationSelected: (index) => setState(() => selectedTab = index),
+        backgroundColor: const Color(0xffeef1f7),
+        indicatorColor: const Color(0xffdce2ff),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chats'),
           NavigationDestination(icon: Icon(Icons.call_outlined), selectedIcon: Icon(Icons.call), label: 'Calls'),
           NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Meetings'),
-          NavigationDestination(icon: Icon(Icons.music_note_outlined), selectedIcon: Icon(Icons.music_note), label: 'Music'),
+          NavigationDestination(icon: Icon(Icons.play_circle_outline), selectedIcon: Icon(Icons.play_circle), label: 'Media'),
         ]),
     );
   }
@@ -236,40 +247,54 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       child: Text(registering ? 'Have an account? Sign in' : 'New to Linkora? Create account')),
   ]);
 
-  Widget _accountView() => RefreshIndicator(onRefresh: refresh,
-    child: ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 32), children: [
+  Widget _accountView() => IndexedStack(index: selectedTab, children: [
+    _tabScroll(_homeContent()), _tabScroll(_roomContent('chat')),
+    _tabScroll(_callContent()), _tabScroll(_roomContent('meeting')),
+    const MediaHub(),
+  ]);
+
+  Widget _tabScroll(List<Widget> children) => RefreshIndicator(onRefresh: refresh,
+    child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 36), children: [
       if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12),
         child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-      if (selectedTab == 0) ..._homeContent(),
-      if (selectedTab == 1) ..._roomContent('chat'),
-      if (selectedTab == 2) ..._callContent(),
-      if (selectedTab == 3) ..._roomContent('meeting'),
-      if (selectedTab == 4) const MusicPage(),
+      ...children,
     ]));
 
   List<Widget> _homeContent() => [
-    Text('Good to see you,', style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xff66748b))),
-    Text('${me!['display']}', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: navy)),
-    const SizedBox(height: 22),
+    const Text('YOUR SPACE', style: TextStyle(color: indigo, fontSize: 11,
+      fontWeight: FontWeight.w800, letterSpacing: 1.8)),
+    const SizedBox(height: 5),
+    Text('Hi, ${me!['display']}', maxLines: 1, overflow: TextOverflow.ellipsis,
+      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: navy)),
+    const SizedBox(height: 18),
     Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
-      color: navy, borderRadius: BorderRadius.circular(24)), child: Column(
+      color: navy, borderRadius: BorderRadius.circular(26)), child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.hub_outlined, size: 30, color: Color(0xffb9c5ff)),
-        const SizedBox(height: 20),
-        const Text('Connect with someone', style: TextStyle(color: Colors.white,
-          fontSize: 21, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        const Text('Share a temporary code. You approve every new connection.',
-          style: TextStyle(color: Color(0xffc7d1e5), height: 1.4)),
-        const SizedBox(height: 20),
+        const Row(children: [Icon(Icons.hub_outlined, size: 24, color: Color(0xffaab9ff)),
+          SizedBox(width: 10), Text('PRIVATE CONNECTIONS', style: TextStyle(
+            color: Color(0xffbfcaf0), fontSize: 11, letterSpacing: 1.3,
+            fontWeight: FontWeight.w800))]),
+        const SizedBox(height: 15),
+        const Text('Start a conversation', style: TextStyle(color: Colors.white,
+          fontSize: 23, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        const Text('Share your code or connect to someone you trust.',
+          style: TextStyle(color: Color(0xffc7d1e5), height: 1.35)),
+        const SizedBox(height: 16),
         Wrap(spacing: 10, runSpacing: 10, children: [
-          FilledButton.icon(onPressed: _myCode, icon: const Icon(Icons.password), label: const Text('My code')),
+          FilledButton.icon(onPressed: _myCode, icon: const Icon(Icons.password),
+            label: const Text('My code')),
           OutlinedButton.icon(onPressed: _pair, icon: const Icon(Icons.person_add_alt),
             label: const Text('Connect'), style: OutlinedButton.styleFrom(
               foregroundColor: Colors.white, side: const BorderSide(color: Color(0xff9eaccd)))),
         ]),
       ])),
-    const SizedBox(height: 28), _sectionTitle('Meet up', 'Create a space or join with an invite'),
+    const SizedBox(height: 24), _sectionTitle('Go somewhere', 'Everything starts with your people'),
+    const SizedBox(height: 12),
+    Row(children: [Expanded(child: _actionTile(Icons.call_outlined, 'Calls',
+      'Audio & video', () => setState(() => selectedTab = 2))), const SizedBox(width: 12),
+      Expanded(child: _actionTile(Icons.play_circle_outline, 'Media',
+        'Music & video', () => setState(() => selectedTab = 4)))]),
     const SizedBox(height: 12),
     Row(children: [Expanded(child: _actionTile(Icons.add_circle_outline, 'New meeting',
       'Start a room', _createMeeting)), const SizedBox(width: 12),
@@ -278,7 +303,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     if (requests.isNotEmpty) ...[const SizedBox(height: 28),
       _sectionTitle('Requests', '${requests.length} waiting for your approval'),
       const SizedBox(height: 10), ..._requestCards()],
-    const SizedBox(height: 28), _sectionTitle('Recent activity', 'Your conversations and meetings'),
+    const SizedBox(height: 26), _sectionTitle('Recent activity', 'Your conversations and meetings'),
     const SizedBox(height: 12),
     if (rooms.isEmpty) _emptyState(Icons.forum_outlined, 'Nothing here yet',
       'Share your code to start a conversation. New messages and meetings will appear here.'),
@@ -311,13 +336,48 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     ];
   }
 
-  List<Widget> _callContent() => [
-    const SizedBox(height: 6),
-    _sectionTitle('Calls', 'Audio and video with your approved connections'),
-    const SizedBox(height: 18),
+  List<Widget> _callContent() {
+    final matching = rooms.where((raw) => '${(raw as Map)['title']}'
+      .toLowerCase().contains(callSearch.text.trim().toLowerCase())).toList();
+    return [const SizedBox(height: 6),
+    _sectionTitle('Internet calls', 'Call approved Linkora contacts from this app'),
+    const SizedBox(height: 16),
+    TextField(controller: callSearch, onChanged: (_) => setState(() {}),
+      decoration: const InputDecoration(hintText: 'Search contacts and meetings',
+        prefixIcon: Icon(Icons.search), filled: true, fillColor: Colors.white)),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('CONNECT BY CODE', style: TextStyle(fontSize: 11,
+        fontWeight: FontWeight.w800, letterSpacing: 1.5, color: indigo)),
+      const SizedBox(height: 5),
+      const Text('Enter a temporary Linkora code. They approve the request before you can call.',
+        style: TextStyle(color: inkMuted, fontSize: 13)),
+      const SizedBox(height: 12),
+      TextField(controller: callCode, keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(6)],
+        onChanged: (_) => setState(() {}),
+        decoration: const InputDecoration(labelText: 'Six-digit connection code',
+          prefixIcon: Icon(Icons.dialpad))),
+      const SizedBox(height: 12),
+      SizedBox(width: double.infinity, child: FilledButton.icon(
+        onPressed: callCode.text.length == 6 ? () async {
+          final code = callCode.text;
+          await _action(() => api.post('/api/pair/request', {'code': code}),
+            success: 'Connection request sent');
+          if (mounted) callCode.clear();
+        } : null,
+        icon: const Icon(Icons.person_add_alt_1), label: const Text('Request connection'))),
+    ]))),
+    const SizedBox(height: 24),
+    _sectionTitle('Your people', '${rooms.length} conversations and meetings'),
+    const SizedBox(height: 10),
     if (rooms.isEmpty) _emptyState(Icons.call_outlined, 'No one to call yet',
-      'Connect with someone or join a meeting first.'),
-    ...rooms.map((raw) {
+      'Share your code or request a connection. Approved contacts appear here.'),
+    if (rooms.isNotEmpty && matching.isEmpty) _emptyState(Icons.search_off,
+      'No matching contacts', 'Try another name.'),
+    ...matching.map((raw) {
       final room = raw as Map;
       return Card(child: ListTile(
         leading: const CircleAvatar(backgroundColor: Color(0xffe9eafd),
@@ -332,6 +392,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         ])));
     }),
   ];
+  }
 
   void _openCall(Map room, bool video) => Navigator.push(context,
     MaterialPageRoute<void>(builder: (_) => CallPage(api: api, room: room,
@@ -416,10 +477,12 @@ class _LinkoraHomeState extends State<LinkoraHome> {
 
   Widget _actionTile(IconData icon, String title, String subtitle, VoidCallback action) =>
     Card(margin: EdgeInsets.zero, child: InkWell(onTap: action,
-      borderRadius: BorderRadius.circular(16), child: Padding(
-        padding: const EdgeInsets.all(18), child: Column(
+      borderRadius: BorderRadius.circular(20), child: Padding(
+        padding: const EdgeInsets.all(16), child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(icon, color: indigo, size: 28), const SizedBox(height: 22),
+            Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(
+              color: const Color(0xffeef0ff), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: indigo, size: 24)), const SizedBox(height: 12),
             Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: navy)),
             const SizedBox(height: 3),
             Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xff66748b))),
@@ -430,6 +493,136 @@ class MusicPage extends StatefulWidget {
   const MusicPage({super.key});
   @override
   State<MusicPage> createState() => _MusicPageState();
+}
+
+class MediaHub extends StatefulWidget {
+  const MediaHub({super.key});
+  @override
+  State<MediaHub> createState() => _MediaHubState();
+}
+
+class _MediaHubState extends State<MediaHub> {
+  int tab = 0;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 4), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('Media', style: TextStyle(fontSize: 28, color: navy,
+        fontWeight: FontWeight.w800)),
+      const Text('Your music and videos, played on this device.',
+        style: TextStyle(color: inkMuted)),
+      const SizedBox(height: 18),
+      SegmentedButton<int>(segments: const [
+        ButtonSegment(value: 0, icon: Icon(Icons.music_note), label: Text('Music')),
+        ButtonSegment(value: 1, icon: Icon(Icons.movie_outlined), label: Text('Video')),
+      ], selected: {tab}, onSelectionChanged: (next) => setState(() => tab = next.first)),
+    ])),
+    Expanded(child: IndexedStack(index: tab, children: [
+      ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        children: const [MusicPage()]),
+      ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        children: const [VideoPage()]),
+    ])),
+  ]);
+}
+
+class VideoPage extends StatefulWidget {
+  const VideoPage({super.key});
+  @override
+  State<VideoPage> createState() => _VideoPageState();
+}
+
+class _VideoPageState extends State<VideoPage> {
+  final files = <PlatformFile>[];
+  VideoPlayerController? player;
+  int current = -1;
+  bool busy = false;
+  String? error;
+
+  Future<void> pickVideos() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.video,
+        allowMultiple: true, withData: false);
+      if (!mounted || result == null) return;
+      final selected = result.files.where((f) => f.path != null).toList();
+      if (selected.isEmpty) throw StateError('Selected videos are not accessible.');
+      setState(() { files.addAll(selected); error = null; });
+      if (current == -1) await play(0);
+    } catch (e) { if (mounted) setState(() => error = 'Cannot open videos: $e'); }
+  }
+
+  Future<void> play(int index) async {
+    if (busy || index < 0 || index >= files.length) return;
+    setState(() { busy = true; error = null; });
+    final next = VideoPlayerController.file(File(files[index].path!),
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
+    try {
+      await next.initialize();
+      if (!mounted) { await next.dispose(); return; }
+      final previous = player;
+      setState(() { player = next; current = index; });
+      await previous?.pause();
+      await previous?.dispose();
+      await next.play();
+    } catch (e) {
+      await next.dispose();
+      if (mounted) setState(() => error = 'Cannot play ${files[index].name}: $e');
+    } finally { if (mounted) setState(() => busy = false); }
+  }
+
+  @override
+  void dispose() { player?.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('Your videos', style: TextStyle(color: navy, fontSize: 23,
+        fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      const Text('Choose videos stored on this device. Playback stays inside Linkora.',
+        style: TextStyle(color: inkMuted)),
+      const SizedBox(height: 18),
+      FilledButton.icon(onPressed: busy ? null : pickVideos,
+        icon: const Icon(Icons.video_library_outlined), label: const Text('Choose video files')),
+      if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+        child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+      const SizedBox(height: 18),
+      if (player == null && files.isEmpty) const Card(child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 35),
+        child: Column(children: [Icon(Icons.smart_display_outlined, size: 48, color: indigo),
+          SizedBox(height: 12), Text('No videos selected', style: TextStyle(
+            color: navy, fontSize: 17, fontWeight: FontWeight.w700)),
+          SizedBox(height: 5), Text('Add a video from your device to play it here.',
+            textAlign: TextAlign.center, style: TextStyle(color: inkMuted))]))),
+      if (player != null && player!.value.isInitialized) Card(
+        clipBehavior: Clip.antiAlias, child: Column(children: [
+          AspectRatio(aspectRatio: player!.value.aspectRatio,
+            child: VideoPlayer(player!)),
+          Padding(padding: const EdgeInsets.all(12), child: Column(children: [
+            Text(files[current].name, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+            VideoProgressIndicator(player!, allowScrubbing: true,
+              padding: const EdgeInsets.symmetric(vertical: 12)),
+            ValueListenableBuilder<VideoPlayerValue>(valueListenable: player!,
+              builder: (context, value, _) => Row(
+                mainAxisAlignment: MainAxisAlignment.center, children: [
+                  IconButton(tooltip: 'Previous video', onPressed: current > 0 && !busy
+                    ? () => play(current - 1) : null, icon: const Icon(Icons.skip_previous)),
+                  IconButton(tooltip: value.isPlaying ? 'Pause video' : 'Play video',
+                    onPressed: () => value.isPlaying ? player!.pause() : player!.play(),
+                    icon: Icon(value.isPlaying ? Icons.pause_circle_filled
+                      : Icons.play_circle_fill, size: 42, color: indigo)),
+                  IconButton(tooltip: 'Next video',
+                    onPressed: current + 1 < files.length && !busy
+                      ? () => play(current + 1) : null, icon: const Icon(Icons.skip_next)),
+                ])),
+          ])),
+        ])),
+      ...List.generate(files.length, (i) => Card(child: ListTile(
+        leading: const Icon(Icons.movie_outlined, color: indigo),
+        title: Text(files[i].name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        selected: i == current, onTap: busy ? null : () => play(i)))),
+    ]);
 }
 
 class _MusicPageState extends State<MusicPage> {
