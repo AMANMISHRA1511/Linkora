@@ -1,27 +1,31 @@
 name: Linkora preview APK download
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [Flutter Android emulator smoke]
+    types: [completed]
 permissions:
   actions: read
   contents: write
 jobs:
   preview-release:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Download the verified Android development artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 46973539946 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
+          gh run download 47037990892 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
           test -s dist/app-debug.apk
-          mv dist/app-debug.apk dist/Linkora-Flutter-v0.9.2-preview-debug.apk
+          mv dist/app-debug.apk dist/Linkora-Flutter-v0.9.4-preview-debug.apk
       - name: Publish a clearly labelled preview APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.9.2-preview.1 dist/Linkora-Flutter-v0.9.2-preview-debug.apk \
+          gh release create v0.9.4-preview.1 dist/Linkora-Flutter-v0.9.4-preview-debug.apk \
             --repo AMANMISHRA1511/Linkora \
             --target "${{ github.sha }}" \
-            --title "Linkora v0.9.2 Android development preview" \
+            --title "Linkora v0.9.4 Android development preview" \
             --prerelease \
-            --notes "Android development APK with redesigned home and dedicated connection code screen, new icon and prefilled preview backend. Debug-signed; not a production or Uptodown release. Tested build and Android emulator launch, and separate backend API flows. Calls, offline networking, native notifications, iOS, durable storage and physical devices remain unverified."
+            --notes "Android development APK with Home, Chats, Meetings, Music and Profile navigation; connection code, messaging, meeting invitations, tic-tac-toe, and local audio picker/player. Flutter analysis and widget tests, Android and unsigned iOS simulator builds, and Android emulator launch passed. Debug-signed; not a production or Uptodown release. Physical playback, real calls, screen sharing, remote assistance, offline networking, native notifications, durable backend storage and device tests remain incomplete."
