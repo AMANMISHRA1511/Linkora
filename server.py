@@ -143,6 +143,7 @@ class Login(BaseModel):
     password:str=Field(max_length=128)
     otp:str|None=Field(default=None,pattern=r"^\d{6}$")
 class Code(BaseModel): code:str=Field(pattern=r'^\d{6}$')
+class Handle(BaseModel): username:str=Field(min_length=3,max_length=32)
 class Decision(BaseModel): accept:bool
 class Meeting(BaseModel): title:str=Field(min_length=1,max_length=80)
 class Message(BaseModel):
@@ -249,14 +250,32 @@ async def pair_request(req:Request,p:Code):
         c.execute('BEGIN IMMEDIATE')
         row=c.execute('SELECT user_id FROM codes WHERE code=? AND expires>?',(p.code,now())).fetchone()
         if not row or row[0]==u['id']: raise HTTPException(404,'Valid connection code not found')
-        to=row[0]
-        existing=c.execute("SELECT r.id FROM rooms r JOIN members a ON a.room_id=r.id JOIN members b ON b.room_id=r.id WHERE r.kind='chat' AND a.user_id=? AND b.user_id=?",(u['id'],to)).fetchone()
-        if existing: return {'status':'connected','room_id':existing[0]}
-        c.execute("UPDATE requests SET state='expired' WHERE state='pending' AND created<?",(now()-600,))
-        prev=c.execute("SELECT id FROM requests WHERE kind='pair' AND state='pending' AND sender=? AND recipient=?",(u['id'],to)).fetchone()
-        rid=prev[0] if prev else uid()
-        if not prev: c.execute('INSERT INTO requests(id,kind,sender,recipient,created) VALUES(?,?,?,?,?)',(rid,'pair',u['id'],to,now()))
-    await notify([to],{'type':'request','from':u['display']}); return {'status':'pending','request_id':rid}
+        result=_create_pair_request(c,u['id'],row[0])
+    if result['status']=='pending': await notify([row[0]],{'type':'request','from':u['display']})
+    return result
+
+def _create_pair_request(c,sender,to):
+    # The recipient approves a connection before chat or call access exists.
+    existing=c.execute("SELECT r.id FROM rooms r JOIN members a ON a.room_id=r.id JOIN members b ON b.room_id=r.id WHERE r.kind='chat' AND a.user_id=? AND b.user_id=?",(sender,to)).fetchone()
+    if existing: return {'status':'connected','room_id':existing[0]}
+    c.execute("UPDATE requests SET state='expired' WHERE state='pending' AND created<?",(now()-600,))
+    prev=c.execute("SELECT id FROM requests WHERE kind='pair' AND state='pending' AND sender=? AND recipient=?",(sender,to)).fetchone()
+    rid=prev[0] if prev else uid()
+    if not prev: c.execute('INSERT INTO requests(id,kind,sender,recipient,created) VALUES(?,?,?,?,?)',(rid,'pair',sender,to,now()))
+    return {'status':'pending','request_id':rid}
+
+@app.post('/api/pair/username')
+async def pair_username(req:Request,p:Handle):
+    u=user(req); rate(('pair',u['id']),8,60)
+    name=p.username.strip().lower()
+    if not re.fullmatch(r'[a-z0-9_]{3,32}',name): raise HTTPException(400,'Enter a valid Linkora username')
+    with db() as c:
+        c.execute('BEGIN IMMEDIATE')
+        row=c.execute('SELECT id FROM users WHERE username=?',(name,)).fetchone()
+        if not row or row[0]==u['id']: raise HTTPException(404,'Linkora user not found')
+        result=_create_pair_request(c,u['id'],row[0])
+    if result['status']=='pending': await notify([row[0]],{'type':'request','from':u['display']})
+    return result
 
 @app.get('/api/requests')
 def get_requests(req:Request):

@@ -46,6 +46,26 @@ def test_pair_chat_file_game_meeting():
     assert a.post('/api/login',json={'username':'alice','password':'bad'}).status_code==401
     assert a.post('/api/login',json={'username':'alice','password':'long-test-password'}).status_code==200
 
+def test_username_connection_requires_approval():
+    a,b,c=TestClient(app),TestClient(app),TestClient(app)
+    signup(a,'nomcode_a'); signup(b,'nomcode_b'); signup(c,'nomcode_c')
+    assert a.post('/api/pair/username',json={'username':'nomcode_b'}).json()['status']=='pending'
+    assert a.post('/api/pair/username',json={'username':'nomcode_b'}).json()['status']=='pending'
+    assert a.get('/api/rooms').json()==[]
+    assert b.get('/api/rooms').json()==[]
+    request=b.get('/api/requests').json()[0]['id']
+    assert c.post(f'/api/requests/{request}/decision',json={'accept':True}).status_code==404
+    assert b.post(f'/api/requests/{request}/decision',json={'accept':True}).status_code==200
+    assert a.post('/api/pair/username',json={'username':'nomcode_b'}).json()['status']=='connected'
+    assert len(a.get('/api/rooms').json())==1
+    assert a.post('/api/pair/username',json={'username':'nomcode_a'}).status_code==404
+    assert a.post('/api/pair/username',json={'username':'unknown_test'}).status_code==404
+    assert a.post('/api/pair/username',json={'username':'bad-name!'}).status_code==400
+    assert c.post('/api/pair/username',json={'username':'nomcode_a'}).status_code==200
+    request=a.get('/api/requests').json()[0]['id']
+    assert a.post(f'/api/requests/{request}/decision',json={'accept':False}).status_code==200
+    assert c.get('/api/rooms').json()==[]
+
 def test_ws_authenticated_room_signaling_and_consent():
     # One TestClient portal for all websocket connections; use explicitly scoped cookies.
     with TestClient(app) as a:

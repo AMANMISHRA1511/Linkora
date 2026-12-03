@@ -150,6 +150,16 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     await _action(() => api.post('/api/pair/request', {'code': code}), success: 'Connection request sent');
   }
 
+  Future<void> _connectUsername() async {
+    final handle = await _ask('Find someone on Linkora', 'Their exact username');
+    if (handle == null) return;
+    if (!RegExp(r'^[a-z0-9_]{3,32}$').hasMatch(handle.toLowerCase())) {
+      _notice('Enter a valid Linkora username.'); return;
+    }
+    await _action(() => api.post('/api/pair/username', {'username': handle.toLowerCase()}),
+      success: 'Connection request sent. They must approve it before you can chat or call.');
+  }
+
   Future<void> _myCode() async {
     try {
       final data = await api.post('/api/pair/code') as Map;
@@ -196,6 +206,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   @override
   Widget build(BuildContext context) {
     if (loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    if (me == null) return Scaffold(body: _loginView());
     return Scaffold(
       appBar: AppBar(title: const Column(crossAxisAlignment: CrossAxisAlignment.start,
         children: [Text('Linkora', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -206,8 +217,8 @@ class _LinkoraHomeState extends State<LinkoraHome> {
             builder: (_) => Scaffold(appBar: AppBar(title: const Text('Profile')),
               body: ListView(padding: const EdgeInsets.all(20), children: _profileContent())))),
           icon: const Icon(Icons.account_circle_outlined))]),
-      body: me == null ? _loginView() : _accountView(),
-      bottomNavigationBar: me == null ? null : NavigationBar(
+      body: _accountView(),
+      bottomNavigationBar: NavigationBar(
         selectedIndex: selectedTab,
         onDestinationSelected: (index) => setState(() => selectedTab = index),
         backgroundColor: const Color(0xffeef1f7),
@@ -222,29 +233,79 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     );
   }
 
-  Widget _loginView() => ListView(padding: const EdgeInsets.all(24), children: [
-    const SizedBox(height: 18), const Icon(Icons.hub_outlined, color: indigo, size: 52),
-    const SizedBox(height: 16), Text(registering ? 'Create your account' : 'Welcome back',
-      style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-    const SizedBox(height: 8), const Text('Connect to your trusted Linkora server. No SIM or phone number needed.'),
-    const SizedBox(height: 22), TextField(controller: server,
-      keyboardType: TextInputType.url, autocorrect: false,
-      decoration: const InputDecoration(labelText: 'Server HTTPS address', prefixIcon: Icon(Icons.dns_outlined), border: OutlineInputBorder())),
-    const SizedBox(height: 12), TextField(controller: username, autocorrect: false,
-      decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person_outline), border: OutlineInputBorder())),
-    if (registering) ...[const SizedBox(height: 12), TextField(controller: display,
-      decoration: const InputDecoration(labelText: 'Display name', prefixIcon: Icon(Icons.badge_outlined), border: OutlineInputBorder()))],
-    const SizedBox(height: 12), TextField(controller: password, obscureText: true,
-      decoration: const InputDecoration(labelText: 'Password (10+ characters)', prefixIcon: Icon(Icons.lock_outline), border: OutlineInputBorder())),
-    if (!registering) ...[const SizedBox(height: 12), TextField(controller: otp,
-      keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Authenticator code, if enabled', border: OutlineInputBorder()))],
-    if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
-      child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-    const SizedBox(height: 20), FilledButton(onPressed: busy ? null : _authenticate,
-      child: Padding(padding: const EdgeInsets.all(12), child: Text(busy ? 'Connecting…' : registering ? 'Create account' : 'Sign in'))),
-    TextButton(onPressed: busy ? null : () => setState(() { registering = !registering; error = null; }),
-      child: Text(registering ? 'Have an account? Sign in' : 'New to Linkora? Create account')),
-  ]);
+  Widget _loginView() => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.light, child: Container(color: const Color(0xff091229),
+      child: SafeArea(child: Center(child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: ListView(padding: const EdgeInsets.fromLTRB(28, 28, 28, 32), children: [
+          Row(children: [ClipRRect(borderRadius: BorderRadius.circular(14),
+            child: Image.asset('assets/brand/linkora_icon.png', width: 48, height: 48)),
+            const SizedBox(width: 12), const Column(crossAxisAlignment: CrossAxisAlignment.start,
+              children: [Text('Linkora', style: TextStyle(color: Colors.white, fontSize: 26,
+                fontWeight: FontWeight.w800, letterSpacing: -.5)),
+                Text('Connect Beyond Boundaries', style: TextStyle(
+                  color: Color(0xffaab9d6), fontSize: 11))])]),
+          const SizedBox(height: 55),
+          Text(registering ? 'Your space starts here.' : 'Good to have you back.',
+            style: const TextStyle(color: Colors.white, fontSize: 34, height: 1.1,
+              fontWeight: FontWeight.w800)),
+          const SizedBox(height: 11),
+          Text(registering ? 'Create a Linkora account to message and call over the internet. A phone number is optional.'
+            : 'Sign in to your conversations, calls and shared spaces.',
+            style: const TextStyle(color: Color(0xffb9c5dd), fontSize: 15, height: 1.5)),
+          const SizedBox(height: 34),
+          _authField(username, 'Username', Icons.person_outline),
+          if (registering) ...[const SizedBox(height: 14),
+            _authField(display, 'Your name', Icons.badge_outlined)],
+          const SizedBox(height: 14),
+          _authField(password, 'Password (10+ characters)', Icons.lock_outline,
+            hidden: true),
+          if (!registering) ...[const SizedBox(height: 14),
+            _authField(otp, 'Authenticator code (only if enabled)',
+              Icons.verified_user_outlined, number: true)],
+          if (error != null) Padding(padding: const EdgeInsets.only(top: 16),
+            child: Text(error!, style: const TextStyle(color: Color(0xffff9ca5)))),
+          const SizedBox(height: 24),
+          SizedBox(height: 54, child: FilledButton(
+            onPressed: busy ? null : _authenticate,
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xff5164dc)),
+            child: Text(busy ? 'Connecting…' : registering ? 'Create account' : 'Sign in',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)))),
+          const SizedBox(height: 14),
+          TextButton(onPressed: busy ? null : () => setState(() {
+            registering = !registering; error = null;
+          }), child: Text(registering ? 'Already have an account? Sign in'
+            : 'New here? Create an account',
+            style: const TextStyle(color: Color(0xffb5c1ff)))),
+          const SizedBox(height: 25),
+          const Divider(color: Color(0xff34435e)),
+          Theme(data: Theme.of(context).copyWith(dividerColor: Colors.transparent,
+            iconTheme: const IconThemeData(color: Color(0xffaab9d6))),
+            child: ExpansionTile(tilePadding: EdgeInsets.zero,
+              title: const Text('Server settings', style: TextStyle(
+                color: Color(0xffb9c5dd), fontSize: 13)),
+              subtitle: Text(server.text, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Color(0xff7f91b6), fontSize: 11)),
+              children: [_authField(server, 'Trusted server HTTPS address',
+                Icons.dns_outlined)])),
+          const SizedBox(height: 16),
+          const Text('No SIM is needed for internet access over Wi-Fi. Offline communication requires a compatible local route.',
+            style: TextStyle(color: Color(0xff8394b5), fontSize: 12, height: 1.4)),
+        ]))))));
+
+  Widget _authField(TextEditingController controller, String label, IconData icon,
+      {bool hidden = false, bool number = false}) => TextField(
+    controller: controller, obscureText: hidden, autocorrect: false,
+    keyboardType: number ? TextInputType.number : TextInputType.text,
+    style: const TextStyle(color: Colors.white),
+    decoration: InputDecoration(labelText: label,
+      labelStyle: const TextStyle(color: Color(0xffb1bed7)),
+      prefixIcon: Icon(icon, color: const Color(0xff9baef0)),
+      filled: true, fillColor: const Color(0xff182641),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xff354663))),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xff8695ff), width: 1.5))));
 
   Widget _accountView() => IndexedStack(index: selectedTab, children: [
     _tabScroll(_homeContent()), _tabScroll(_roomContent('chat')),
@@ -277,16 +338,18 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         const Text('Start a conversation', style: TextStyle(color: Colors.white,
           fontSize: 23, fontWeight: FontWeight.w800)),
         const SizedBox(height: 4),
-        const Text('Share your code or connect to someone you trust.',
+        const Text('Find a Linkora username or share a temporary code. Every request needs approval.',
           style: TextStyle(color: Color(0xffc7d1e5), height: 1.35)),
         const SizedBox(height: 16),
         Wrap(spacing: 10, runSpacing: 10, children: [
           FilledButton.icon(onPressed: _myCode, icon: const Icon(Icons.password),
             label: const Text('My code')),
-          OutlinedButton.icon(onPressed: _pair, icon: const Icon(Icons.person_add_alt),
+          OutlinedButton.icon(onPressed: _connectUsername, icon: const Icon(Icons.person_add_alt),
             label: const Text('Connect'), style: OutlinedButton.styleFrom(
               foregroundColor: Colors.white, side: const BorderSide(color: Color(0xff9eaccd)))),
         ]),
+        TextButton(onPressed: _pair, child: const Text('Connect with a six-digit code',
+          style: TextStyle(color: Color(0xffc7d1e5)))),
       ])),
     const SizedBox(height: 24), _sectionTitle('Go somewhere', 'Everything starts with your people'),
     const SizedBox(height: 12),
@@ -322,7 +385,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       _sectionTitle(meeting ? 'Meetings' : 'Chats', meeting
         ? 'Rooms you host or have joined' : 'Private conversations with your connections'),
       const SizedBox(height: 18),
-      FilledButton.icon(onPressed: meeting ? _createMeeting : _myCode,
+      FilledButton.icon(onPressed: meeting ? _createMeeting : _connectUsername,
         icon: Icon(meeting ? Icons.add : Icons.person_add_alt),
         label: Text(meeting ? 'Create meeting' : 'Connect a person')),
       if (meeting) TextButton.icon(onPressed: _joinMeeting,
@@ -331,7 +394,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       if (matching.isEmpty) _emptyState(meeting ? Icons.groups_outlined : Icons.chat_outlined,
         meeting ? 'No meetings yet' : 'No chats yet',
         meeting ? 'Create a meeting and share its invitation code.'
-          : 'Share your connection code and approve a request to start chatting.'),
+          : 'Find someone by username or share your code. They approve the request first.'),
       ...matching.map((raw) => _roomCard(raw as Map)),
       if (requests.isNotEmpty) ...[const SizedBox(height: 24),
         _sectionTitle('Waiting for you', '${requests.length} pending requests'),
@@ -352,6 +415,10 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       decoration: const InputDecoration(hintText: 'Search contacts and meetings',
         prefixIcon: Icon(Icons.search), filled: true, fillColor: Colors.white)),
     const SizedBox(height: 16),
+    OutlinedButton.icon(onPressed: _connectUsername,
+      icon: const Icon(Icons.person_search_outlined),
+      label: const Text('Connect by username')),
+    const SizedBox(height: 12),
     Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('CONNECT BY CODE', style: TextStyle(fontSize: 11,

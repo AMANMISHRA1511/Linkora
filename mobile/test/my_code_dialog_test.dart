@@ -24,6 +24,7 @@ class _CodeApi extends LinkoraApi {
   @override
   Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
     if (path == '/api/pair/code') return {'code': '123456'};
+    if (path == '/api/pair/username') return {'status': 'pending', 'request_id': 'req-1'};
     if (path == '/api/rooms/room-1/game') {
       return {
         'board': '.........', 'turn': 'X', 'winner': '', 'x': 'person-1', 'o': 'person-2',
@@ -52,11 +53,24 @@ void main() {
   testWidgets('Connect prompt closes without a disposed text field', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Connect').last);
+    await tester.tap(find.text('Connect with a six-digit code'));
     await tester.pumpAndSettle();
     expect(find.text('Their six-digit code'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Username connection sends an approval request without a code', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Connect').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Their exact username'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'person2');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Connection request sent'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -73,6 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Internet calls'), findsOneWidget);
     expect(find.text('Six-digit connection code'), findsOneWidget);
+    expect(find.text('Connect by username'), findsOneWidget);
     await tester.tap(find.text('Media').last);
     await tester.pumpAndSettle();
     expect(find.text('Find your next track'), findsOneWidget);
