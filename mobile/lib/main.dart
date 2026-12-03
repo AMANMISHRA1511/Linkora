@@ -675,7 +675,7 @@ class _GamePageState extends State<GamePage> {
     final winner = '${game?['winner'] ?? ''}';
     return Scaffold(appBar: AppBar(title: const Text('Tic-tac-toe')),
       body: SafeArea(child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420), child: ListView(
+        constraints: const BoxConstraints(maxWidth: 320), child: ListView(
           padding: const EdgeInsets.all(24), children: [
             Text('${widget.room['title']}', textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
