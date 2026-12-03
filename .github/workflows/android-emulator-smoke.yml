@@ -22,7 +22,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 47106757342 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
+          gh run download 47111472279 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
           test -s dist/app-debug.apk
       - name: Enable KVM
         run: |
@@ -43,11 +43,16 @@ jobs:
             adb shell pidof app.linkora.linkora_flutter
             for attempt in 1 2 3; do if adb shell uiautomator dump /sdcard/window.xml && adb pull /sdcard/window.xml window.xml; then break; fi; sleep 3; done
             test -s window.xml
+            adb shell screencap -p /sdcard/linkora-login.png
+            adb pull /sdcard/linkora-login.png login-screen.png
+            test -s login-screen.png
             adb logcat -d -t 2000 > logcat.txt
             if grep -F 'Process: app.linkora.linkora_flutter' logcat.txt; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-emulator-ui-hierarchy
-          path: window.xml
+          path: |
+            window.xml
+            login-screen.png
           if-no-files-found: ignore
