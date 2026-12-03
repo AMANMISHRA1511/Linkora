@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:just_audio/just_audio.dart';
 import 'linkora_api.dart';
 
 void main() => runApp(const LinkoraApp());
@@ -198,6 +200,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chats'),
           NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Meetings'),
+          NavigationDestination(icon: Icon(Icons.music_note_outlined), selectedIcon: Icon(Icons.music_note), label: 'Music'),
           NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ]),
     );
@@ -234,7 +237,8 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       if (selectedTab == 0) ..._homeContent(),
       if (selectedTab == 1) ..._roomContent('chat'),
       if (selectedTab == 2) ..._roomContent('meeting'),
-      if (selectedTab == 3) ..._profileContent(),
+      if (selectedTab == 3) const MusicPage(),
+      if (selectedTab == 4) ..._profileContent(),
     ]));
 
   List<Widget> _homeContent() => [
@@ -387,6 +391,108 @@ class _LinkoraHomeState extends State<LinkoraHome> {
             const SizedBox(height: 3),
             Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xff66748b))),
           ]))));
+}
+
+class MusicPage extends StatefulWidget {
+  const MusicPage({super.key});
+  @override
+  State<MusicPage> createState() => _MusicPageState();
+}
+
+class _MusicPageState extends State<MusicPage> {
+  final player = AudioPlayer();
+  final tracks = <PlatformFile>[];
+  int current = -1;
+  String? error;
+  bool loadingTrack = false;
+
+  Future<void> addFiles() async {
+    try {
+      final picked = await FilePicker.platform.pickFiles(type: FileType.audio,
+        allowMultiple: true, withData: false);
+      if (!mounted || picked == null) return;
+      final playable = picked.files.where((file) => file.path != null).toList();
+      if (playable.isEmpty) {
+        setState(() => error = 'The selected files are not accessible on this device.');
+        return;
+      }
+      setState(() { tracks.addAll(playable); error = null; });
+      if (current == -1) await play(0);
+    } catch (e) { if (mounted) setState(() => error = 'Could not open audio files: $e'); }
+  }
+
+  Future<void> play(int index) async {
+    if (index < 0 || index >= tracks.length || loadingTrack) return;
+    setState(() { loadingTrack = true; error = null; });
+    try {
+      await player.stop();
+      await player.setFilePath(tracks[index].path!);
+      unawaited(player.play());
+      if (mounted) setState(() => current = index);
+    } catch (e) { if (mounted) setState(() => error = 'Could not play ${tracks[index].name}: $e'); }
+    finally { if (mounted) setState(() => loadingTrack = false); }
+  }
+
+  @override
+  void dispose() { player.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('Your music', style: TextStyle(color: navy, fontSize: 23,
+        fontWeight: FontWeight.w800)),
+      const SizedBox(height: 4),
+      const Text('Play audio files stored on this device.',
+        style: TextStyle(color: Color(0xff66748b))),
+      const SizedBox(height: 18),
+      FilledButton.icon(onPressed: addFiles, icon: const Icon(Icons.library_music_outlined),
+        label: const Text('Choose audio files')),
+      if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+      const SizedBox(height: 18),
+      if (current >= 0) Card(child: Padding(padding: const EdgeInsets.all(18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('NOW PLAYING', style: TextStyle(color: indigo,
+            fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(tracks[current].name, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          StreamBuilder<Duration>(stream: player.positionStream,
+            builder: (context, snapshot) {
+              final duration = player.duration ?? Duration.zero;
+              final seconds = duration.inSeconds.toDouble();
+              final position = snapshot.data?.inSeconds.toDouble() ?? 0;
+              return Slider(value: position.clamp(0, seconds), max: seconds > 0 ? seconds : 1,
+                onChanged: seconds > 0 ? (value) => player.seek(
+                  Duration(seconds: value.round())) : null);
+            }),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            IconButton(tooltip: 'Previous track', onPressed: current > 0 ? () => play(current - 1) : null,
+              icon: const Icon(Icons.skip_previous)),
+            StreamBuilder<PlayerState>(stream: player.playerStateStream,
+              builder: (context, snapshot) => IconButton(
+                tooltip: snapshot.data?.playing == true ? 'Pause' : 'Play',
+                onPressed: loadingTrack ? null : () => snapshot.data?.playing == true
+                  ? player.pause() : player.play(),
+                icon: Icon(snapshot.data?.playing == true ? Icons.pause_circle_filled
+                  : Icons.play_circle_fill, size: 42, color: indigo))),
+            IconButton(tooltip: 'Next track',
+              onPressed: current + 1 < tracks.length ? () => play(current + 1) : null,
+              icon: const Icon(Icons.skip_next)),
+          ]),
+        ]))),
+      if (tracks.isEmpty) Container(padding: const EdgeInsets.all(32),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        child: const Column(children: [Icon(Icons.music_note_outlined, size: 42, color: indigo),
+          SizedBox(height: 12), Text('No tracks selected', style: TextStyle(fontWeight: FontWeight.bold)),
+          SizedBox(height: 5), Text('Choose your own music to start listening.',
+            textAlign: TextAlign.center)])),
+      ...List.generate(tracks.length, (i) => Card(child: ListTile(
+        leading: Icon(i == current ? Icons.graphic_eq : Icons.music_note_outlined,
+          color: indigo), title: Text(tracks[i].name, maxLines: 1,
+          overflow: TextOverflow.ellipsis), selected: i == current,
+        onTap: loadingTrack ? null : () => play(i)))),
+    ]);
 }
 
 class ConnectionCodePage extends StatelessWidget {
