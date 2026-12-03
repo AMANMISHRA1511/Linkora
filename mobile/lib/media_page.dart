@@ -49,6 +49,7 @@ class _MusicSearch extends StatefulWidget {
 
 class _MusicSearchState extends State<_MusicSearch> {
   final query = TextEditingController();
+  final jioLink = TextEditingController();
   final player = AudioPlayer();
   List<dynamic> tracks = [];
   int current = -1;
@@ -79,12 +80,46 @@ class _MusicSearchState extends State<_MusicSearch> {
     } catch (e) { if (mounted) setState(() => error = 'Could not play this song: $e'); }
   }
 
+  Future<void> openJioSaavn() async {
+    final uri = Uri.tryParse(jioLink.text.trim());
+    if (uri == null || uri.scheme != 'https' ||
+        !{'jiosaavn.com', 'www.jiosaavn.com'}.contains(uri.host.toLowerCase()) ||
+        uri.userInfo.isNotEmpty) {
+      setState(() => error = 'Paste an official https://www.jiosaavn.com song or playlist link.');
+      return;
+    }
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && mounted) {
+        setState(() => error = 'No app or browser can open this JioSaavn link.');
+      }
+    } catch (e) { if (mounted) setState(() => error = 'Could not open JioSaavn: $e'); }
+  }
+
   @override
-  void dispose() { query.dispose(); player.dispose(); super.dispose(); }
+  void dispose() { query.dispose(); jioLink.dispose(); player.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(20, 20, 20, 32), children: [
+    Card(color: const Color(0xff15243f), child: Padding(padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('JioSaavn links', style: TextStyle(color: Colors.white,
+          fontSize: 17, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        const Text('Open an official song or playlist link in JioSaavn. Catalog search and in-app streaming require provider authorization.',
+          style: TextStyle(color: Color(0xffbbc9e3), fontSize: 12)),
+        const SizedBox(height: 12),
+        TextField(controller: jioLink, keyboardType: TextInputType.url,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(hintText: 'https://www.jiosaavn.com/song/…',
+            hintStyle: TextStyle(color: Color(0xffa2afc8)),
+            prefixIcon: Icon(Icons.link, color: Color(0xffbbc9e3)))),
+        const SizedBox(height: 8),
+        Align(alignment: Alignment.centerRight, child: TextButton.icon(
+          onPressed: openJioSaavn, icon: const Icon(Icons.open_in_new),
+          label: const Text('Open official link'))),
+      ]))),
+    const SizedBox(height: 17),
     const Text('Jamendo music', style: TextStyle(color: _navy, fontSize: 22,
       fontWeight: FontWeight.w800)),
     const SizedBox(height: 5),

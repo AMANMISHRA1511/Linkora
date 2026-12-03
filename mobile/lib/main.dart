@@ -5,9 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter_native_contact_picker/flutter_native_contact_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'linkora_api.dart';
 import 'call_page.dart';
 import 'media_page.dart';
+import 'more_page.dart';
 
 void main() => runApp(const LinkoraApp());
 
@@ -236,6 +240,32 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     await _action(() => api.post('/api/meetings/join', {'code': code}), success: 'Join request sent to host');
   }
 
+  static const inviteUrl = 'https://github.com/AMANMISHRA1511/Linkora/releases';
+  static const inviteText = 'Try Linkora with me. Download the current Android development preview from $inviteUrl and create your own account. Tell me your Linkora username so I can connect with you.';
+
+  Future<void> _referFriend() async {
+    try {
+      final box = context.findRenderObject() as RenderBox?;
+      await SharePlus.instance.share(ShareParams(text: inviteText,
+        subject: 'Join me on Linkora',
+        sharePositionOrigin: box == null ? null :
+          box.localToGlobal(Offset.zero) & box.size));
+    } catch (e) { _notice('Could not open sharing: $e'); }
+  }
+
+  Future<void> _inviteContact() async {
+    try {
+      final contact = await FlutterNativeContactPicker().selectPhoneNumber();
+      final number = contact?.selectedPhoneNumber;
+      if (number == null || number.trim().isEmpty) return;
+      final uri = Uri(scheme: 'sms', path: number,
+        queryParameters: {'body': inviteText});
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        _notice('No SMS app is available. Use Refer a friend to share the link.');
+      }
+    } catch (e) { _notice('Could not open contacts: $e'); }
+  }
+
   Future<void> _signOut() async {
     await api.logout();
     if (mounted) setState(() { me = null; rooms = []; requests = []; error = null; selectedTab = 0; });
@@ -268,18 +298,24 @@ class _LinkoraHomeState extends State<LinkoraHome> {
               body: ListView(padding: const EdgeInsets.all(20), children: _profileContent())))),
           icon: const Icon(Icons.account_circle_outlined))]),
       body: _accountView(),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: Theme(data: Theme.of(context).copyWith(
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: const Color(0xff101c36),
+          indicatorColor: const Color(0xff384581),
+          iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+            color: states.contains(WidgetState.selected) ? Colors.white :
+              const Color(0xffaebbd5))),
+          labelTextStyle: WidgetStateProperty.all(const TextStyle(
+            color: Colors.white, fontSize: 11)))), child: NavigationBar(
         selectedIndex: selectedTab,
         onDestinationSelected: (index) => setState(() => selectedTab = index),
-        backgroundColor: const Color(0xffeef1f7),
-        indicatorColor: const Color(0xffdce2ff),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chats'),
           NavigationDestination(icon: Icon(Icons.call_outlined), selectedIcon: Icon(Icons.call), label: 'Calls'),
           NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Meetings'),
-          NavigationDestination(icon: Icon(Icons.play_circle_outline), selectedIcon: Icon(Icons.play_circle), label: 'Media'),
-        ]),
+          NavigationDestination(icon: Icon(Icons.grid_view_outlined), selectedIcon: Icon(Icons.grid_view), label: 'More'),
+        ])),
     );
   }
 
@@ -360,8 +396,19 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   Widget _accountView() => IndexedStack(index: selectedTab, children: [
     _homeScreen(), _tabScroll(_roomContent('chat')),
     _tabScroll(_callContent()), _tabScroll(_roomContent('meeting')),
-    MediaHub(api: api),
+    MorePage(api: api, rooms: rooms,
+      openChats: () => setState(() => selectedTab = 1),
+      openCalls: () => setState(() => selectedTab = 2),
+      openMeetings: () => setState(() => selectedTab = 3),
+      openMedia: _openMedia, connect: _connectUsername,
+      invite: _referFriend, inviteContact: _inviteContact,
+      connectCode: _pair),
   ]);
+
+  void _openMedia() => Navigator.push(context,
+    MaterialPageRoute<void>(builder: (_) => Scaffold(
+      appBar: AppBar(title: const Text('Discover')),
+      body: MediaHub(api: api))));
 
   Widget _tabScroll(List<Widget> children) => RefreshIndicator(onRefresh: refresh,
     child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 36), children: [
@@ -382,59 +429,55 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     const SizedBox(height: 5),
     Text('Hi, ${me!['display']}', maxLines: 1, overflow: TextOverflow.ellipsis,
       style: const TextStyle(fontSize: 29, fontWeight: FontWeight.w800, color: Colors.white)),
-    const SizedBox(height: 6),
-    const Text('Your people and conversations, in one place.',
-      style: TextStyle(color: Color(0xff9eaccb), fontSize: 13)),
-    const SizedBox(height: 23),
-    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
-      color: const Color(0xff182b55), borderRadius: BorderRadius.circular(24),
+    const SizedBox(height: 5),
+    const Text('Connect beyond boundaries.',
+      style: TextStyle(color: Color(0xffaebbd4), fontSize: 14)),
+    const SizedBox(height: 18),
+    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
+      color: const Color(0xff182b55), borderRadius: BorderRadius.circular(22),
       border: Border.all(color: const Color(0xff384e82))), child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [Icon(Icons.hub_outlined, size: 24, color: Color(0xffb8c2ff)),
-          SizedBox(width: 10), Text('CONNECT', style: TextStyle(
-            color: Color(0xffbfcaf0), fontSize: 11, letterSpacing: 1.3,
-            fontWeight: FontWeight.w800))]),
-        const SizedBox(height: 15),
-        const Text('Start a conversation', style: TextStyle(color: Colors.white,
-          fontSize: 23, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 4),
-        const Text('Find a Linkora username or share a temporary code. Every request needs approval.',
-          style: TextStyle(color: Color(0xffc7d1e5), height: 1.35)),
-        const SizedBox(height: 16),
-        Wrap(spacing: 10, runSpacing: 10, children: [
-          FilledButton.icon(onPressed: _myCode, icon: const Icon(Icons.password),
-            label: const Text('My code')),
-          OutlinedButton.icon(onPressed: _connectUsername, icon: const Icon(Icons.person_add_alt),
-            label: const Text('Connect'), style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white, side: const BorderSide(color: Color(0xff9eaccd)))),
+        const Text('FIND YOUR PEOPLE', style: TextStyle(color: Color(0xffb9c7fa),
+          fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.5)),
+        const SizedBox(height: 7),
+        const Text('Start with a username', style: TextStyle(color: Colors.white,
+          fontSize: 21, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 5),
+        const Text('No code needed. Your contact approves the request.',
+          style: TextStyle(color: Color(0xffc7d1e5), fontSize: 13)),
+        const SizedBox(height: 13),
+        Wrap(spacing: 8, runSpacing: 4, children: [
+          FilledButton.icon(onPressed: _connectUsername,
+            icon: const Icon(Icons.person_search_outlined), label: const Text('Find username')),
+          TextButton.icon(onPressed: _myCode, icon: const Icon(Icons.password),
+            label: const Text('My code'), style: TextButton.styleFrom(
+              foregroundColor: const Color(0xffc7d1e5))),
         ]),
-        TextButton(onPressed: _pair, child: const Text('Connect with a six-digit code',
-          style: TextStyle(color: Color(0xffc7d1e5)))),
       ])),
-    const SizedBox(height: 26), _darkHeading('Quick actions',
-      'Messages, calls and spaces with approved people'),
+    const SizedBox(height: 23), _darkHeading('Quick actions',
+      'Your conversations and spaces'),
     const SizedBox(height: 12),
-    Row(children: [Expanded(child: _actionTile(Icons.chat_bubble_outline, 'Chats',
-      'Your messages', () => setState(() => selectedTab = 1))), const SizedBox(width: 12),
-      Expanded(child: _actionTile(Icons.call_outlined, 'Calls',
-        'Audio & video', () => setState(() => selectedTab = 2)))]),
-    const SizedBox(height: 12),
-    Row(children: [Expanded(child: _actionTile(Icons.groups_outlined, 'Meetings',
-      'Host or join', () => setState(() => selectedTab = 3))), const SizedBox(width: 12),
-      Expanded(child: _actionTile(Icons.play_circle_outline, 'Media',
-        'Music & video', () => setState(() => selectedTab = 4)))]),
-    const SizedBox(height: 12),
-    Row(children: [Expanded(child: _actionTile(Icons.attach_file, 'Share files',
-      'Choose a chat', () => setState(() => selectedTab = 1))), const SizedBox(width: 12),
-      Expanded(child: _actionTile(Icons.sports_esports_outlined, 'Games',
-        'Play in a chat', () => setState(() => selectedTab = 1)))]),
-    const SizedBox(height: 12),
-    _actionTile(Icons.screen_share_outlined, 'View-only assistance',
-      'Open an approved contact’s call options', () => setState(() => selectedTab = 2)),
+    Row(children: [Expanded(child: _compactAction(Icons.chat_bubble_outline, 'New chat',
+      () => setState(() => selectedTab = 1))),
+      Expanded(child: _compactAction(Icons.call_outlined, 'Call',
+        () => setState(() => selectedTab = 2))),
+      Expanded(child: _compactAction(Icons.videocam_outlined, 'Meet',
+        () => setState(() => selectedTab = 3))),
+      Expanded(child: _compactAction(Icons.play_circle_outline, 'Media', _openMedia))]),
+    const SizedBox(height: 17),
+    Container(decoration: BoxDecoration(color: const Color(0xff142d3d),
+      borderRadius: BorderRadius.circular(16)), child: ListTile(
+      leading: const Icon(Icons.ios_share, color: Color(0xff75d8ca)),
+      title: const Text('Bring a friend to Linkora', style: TextStyle(
+        color: Colors.white, fontWeight: FontWeight.w700)),
+      subtitle: const Text('Invite using your contacts or share an app link',
+        style: TextStyle(color: Color(0xffb9ced3), fontSize: 12)),
+      trailing: const Icon(Icons.chevron_right, color: Color(0xff75d8ca)),
+      onTap: _inviteContact)),
     if (requests.isNotEmpty) ...[const SizedBox(height: 28),
       _darkHeading('Requests', '${requests.length} waiting for your approval'),
       const SizedBox(height: 10), ..._requestCards()],
-    const SizedBox(height: 28), _darkHeading('Recent activity',
+    const SizedBox(height: 26), _darkHeading('Recent activity',
       'Only your real conversations and meetings'),
     const SizedBox(height: 12),
     if (rooms.isEmpty) Container(padding: const EdgeInsets.all(22),
@@ -449,6 +492,14 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       child: const Text('View conversations',
         style: TextStyle(color: Color(0xffb9c4ff)))),
   ];
+
+  Widget _compactAction(IconData icon, String title, VoidCallback action) =>
+    Material(color: const Color(0xff1a2947), borderRadius: BorderRadius.circular(15),
+      child: InkWell(onTap: action, borderRadius: BorderRadius.circular(15),
+        child: SizedBox(height: 88, child: Column(mainAxisAlignment: MainAxisAlignment.center,
+          children: [Icon(icon, color: const Color(0xffaebcff), size: 27),
+            const SizedBox(height: 8), Text(title, style: const TextStyle(
+              color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))]))));
 
   Widget _darkHeading(String title, String subtitle) => Column(
     crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -577,8 +628,10 @@ class _LinkoraHomeState extends State<LinkoraHome> {
           }, icon: const Icon(Icons.copy_outlined))]),
       ]))),
     const SizedBox(height: 18),
-    Card(child: ListTile(leading: const Icon(Icons.dns_outlined),
-      title: const Text('Connected server'), subtitle: Text('${api.server}'))),
+    Card(child: ExpansionTile(leading: const Icon(Icons.dns_outlined),
+      title: const Text('Connection details'),
+      children: [Padding(padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+        child: Text('${api.server}', style: const TextStyle(color: inkMuted)))])),
     const SizedBox(height: 18),
     OutlinedButton.icon(onPressed: _signOut, icon: const Icon(Icons.logout),
       label: const Text('Sign out')),
@@ -632,21 +685,6 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       ])));
   }).toList();
 
-  Widget _actionTile(IconData icon, String title, String subtitle, VoidCallback action) =>
-    Material(color: const Color(0xff192743), borderRadius: BorderRadius.circular(18),
-      child: InkWell(onTap: action, borderRadius: BorderRadius.circular(18),
-        child: Padding(padding: const EdgeInsets.all(16), child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(
-              color: const Color(0xff2b3963), borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, color: const Color(0xffbac5ff), size: 24)),
-            const SizedBox(height: 12),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700,
-              color: Colors.white)),
-            const SizedBox(height: 3),
-            Text(subtitle, style: const TextStyle(fontSize: 12,
-              color: Color(0xffa6b4d1))),
-          ]))));
 }
 
 class ConnectionCodePage extends StatelessWidget {

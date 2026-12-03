@@ -121,7 +121,10 @@ void main() {
   testWidgets('Connect prompt closes without a disposed text field', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Connect with a six-digit code'));
+    await tester.tap(find.text('More').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Use a connection code'));
+    await tester.tap(find.text('Use a connection code'));
     await tester.pumpAndSettle();
     expect(find.text('Their six-digit code'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
@@ -132,7 +135,7 @@ void main() {
   testWidgets('Username connection sends an approval request without a code', (tester) async {
     await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Connect').last);
+    await tester.tap(find.text('Find username'));
     await tester.pumpAndSettle();
     expect(find.text('Their exact username'), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'person2');
@@ -156,12 +159,22 @@ void main() {
     expect(find.text('Internet calls'), findsOneWidget);
     expect(find.text('Six-digit connection code'), findsOneWidget);
     expect(find.text('Connect by username'), findsOneWidget);
-    await tester.tap(find.text('Media').last);
+    await tester.tap(find.text('More').last);
     await tester.pumpAndSettle();
+    expect(find.text('Invite from contacts'), findsOneWidget);
+    expect(find.text('Refer a friend'), findsOneWidget);
+    await tester.ensureVisible(find.text('Music and video'));
+    await tester.tap(find.text('Music and video'));
+    await tester.pumpAndSettle();
+    expect(find.text('JioSaavn links'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Find your next track'), 180,
+      scrollable: find.byType(Scrollable).last);
     expect(find.text('Find your next track'), findsOneWidget);
     await tester.tap(find.text('Video').last);
     await tester.pumpAndSettle();
     expect(find.text('Find a video'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('LINKORA ID'), findsOneWidget);
