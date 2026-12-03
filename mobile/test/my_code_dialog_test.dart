@@ -45,13 +45,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Good to have you back.'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
-    expect(find.text('Server settings'), findsOneWidget);
     expect(find.text('Trusted server HTTPS address'), findsNothing);
     await tester.tap(find.text('New here? Create an account'));
     await tester.pumpAndSettle();
     expect(find.text('Your space starts here.'), findsOneWidget);
     expect(find.text('Your name'), findsOneWidget);
-    await tester.ensureVisible(find.text('Server settings'));
+    await tester.scrollUntilVisible(find.text('Server settings'), 180,
+      scrollable: find.byType(Scrollable).first);
+    expect(find.text('Server settings'), findsOneWidget);
     await tester.tap(find.text('Server settings'));
     await tester.pumpAndSettle();
     expect(find.text('Trusted server HTTPS address'), findsOneWidget);
