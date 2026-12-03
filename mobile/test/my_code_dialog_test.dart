@@ -69,6 +69,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: LinkoraHome(client: _CodeApi())));
     await tester.pumpAndSettle();
     expect(find.text('My code'), findsOneWidget);
+    expect(find.text('Quick actions'), findsOneWidget);
 
     await tester.tap(find.text('My code'));
     await tester.pumpAndSettle();

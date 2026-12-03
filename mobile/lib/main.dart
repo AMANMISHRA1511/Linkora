@@ -208,9 +208,13 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     if (loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (me == null) return Scaffold(body: _loginView());
     return Scaffold(
-      appBar: AppBar(title: const Column(crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: AppBar(backgroundColor: selectedTab == 0 ? const Color(0xff0b142b) : canvas,
+        foregroundColor: selectedTab == 0 ? Colors.white : navy,
+        title: Row(children: [ClipRRect(borderRadius: BorderRadius.circular(9),
+          child: Image.asset('assets/brand/linkora_icon.png', width: 32, height: 32)),
+          const SizedBox(width: 9), const Column(crossAxisAlignment: CrossAxisAlignment.start,
         children: [Text('Linkora', style: TextStyle(fontWeight: FontWeight.w800)),
-          Text('Connect Beyond Boundaries', style: TextStyle(fontSize: 11))]),
+          Text('Connect Beyond Boundaries', style: TextStyle(fontSize: 11))])]),
         actions: [if (me != null) IconButton(tooltip: 'Refresh', onPressed: refresh,
           icon: const Icon(Icons.refresh)), if (me != null) IconButton(tooltip: 'Profile',
           onPressed: () => Navigator.push(context, MaterialPageRoute<void>(
@@ -308,7 +312,7 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         borderSide: const BorderSide(color: Color(0xff8695ff), width: 1.5))));
 
   Widget _accountView() => IndexedStack(index: selectedTab, children: [
-    _tabScroll(_homeContent()), _tabScroll(_roomContent('chat')),
+    _homeScreen(), _tabScroll(_roomContent('chat')),
     _tabScroll(_callContent()), _tabScroll(_roomContent('meeting')),
     MediaHub(api: api),
   ]);
@@ -320,18 +324,28 @@ class _LinkoraHomeState extends State<LinkoraHome> {
       ...children,
     ]));
 
+  Widget _homeScreen() => ColoredBox(color: const Color(0xff0b142b),
+    child: RefreshIndicator(onRefresh: refresh, child: ListView(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 32), children: _homeContent())));
+
   List<Widget> _homeContent() => [
-    const Text('YOUR SPACE', style: TextStyle(color: indigo, fontSize: 11,
+    if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12),
+      child: Text(error!, style: const TextStyle(color: Color(0xffff9ca5)))),
+    const Text('YOUR SPACE', style: TextStyle(color: Color(0xffaebcff), fontSize: 11,
       fontWeight: FontWeight.w800, letterSpacing: 1.8)),
     const SizedBox(height: 5),
     Text('Hi, ${me!['display']}', maxLines: 1, overflow: TextOverflow.ellipsis,
-      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: navy)),
-    const SizedBox(height: 18),
+      style: const TextStyle(fontSize: 29, fontWeight: FontWeight.w800, color: Colors.white)),
+    const SizedBox(height: 6),
+    const Text('Your people and conversations, in one place.',
+      style: TextStyle(color: Color(0xff9eaccb), fontSize: 13)),
+    const SizedBox(height: 23),
     Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
-      color: navy, borderRadius: BorderRadius.circular(26)), child: Column(
+      color: const Color(0xff182b55), borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: const Color(0xff384e82))), child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [Icon(Icons.hub_outlined, size: 24, color: Color(0xffaab9ff)),
-          SizedBox(width: 10), Text('PRIVATE CONNECTIONS', style: TextStyle(
+        const Row(children: [Icon(Icons.hub_outlined, size: 24, color: Color(0xffb8c2ff)),
+          SizedBox(width: 10), Text('CONNECT', style: TextStyle(
             color: Color(0xffbfcaf0), fontSize: 11, letterSpacing: 1.3,
             fontWeight: FontWeight.w800))]),
         const SizedBox(height: 15),
@@ -351,32 +365,52 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         TextButton(onPressed: _pair, child: const Text('Connect with a six-digit code',
           style: TextStyle(color: Color(0xffc7d1e5)))),
       ])),
-    const SizedBox(height: 24), _sectionTitle('Go somewhere', 'Everything starts with your people'),
+    const SizedBox(height: 26), _darkHeading('Quick actions',
+      'Messages, calls and spaces with approved people'),
     const SizedBox(height: 12),
-    Row(children: [Expanded(child: _actionTile(Icons.call_outlined, 'Calls',
-      'Audio & video', () => setState(() => selectedTab = 2))), const SizedBox(width: 12),
+    Row(children: [Expanded(child: _actionTile(Icons.chat_bubble_outline, 'Chats',
+      'Your messages', () => setState(() => selectedTab = 1))), const SizedBox(width: 12),
+      Expanded(child: _actionTile(Icons.call_outlined, 'Calls',
+        'Audio & video', () => setState(() => selectedTab = 2)))]),
+    const SizedBox(height: 12),
+    Row(children: [Expanded(child: _actionTile(Icons.groups_outlined, 'Meetings',
+      'Host or join', () => setState(() => selectedTab = 3))), const SizedBox(width: 12),
       Expanded(child: _actionTile(Icons.play_circle_outline, 'Media',
         'Music & video', () => setState(() => selectedTab = 4)))]),
     const SizedBox(height: 12),
-    Row(children: [Expanded(child: _actionTile(Icons.add_circle_outline, 'New meeting',
-      'Start a room', _createMeeting)), const SizedBox(width: 12),
-      Expanded(child: _actionTile(Icons.meeting_room_outlined, 'Join meeting',
-        'Enter a code', _joinMeeting))]),
+    Row(children: [Expanded(child: _actionTile(Icons.attach_file, 'Share files',
+      'Choose a chat', () => setState(() => selectedTab = 1))), const SizedBox(width: 12),
+      Expanded(child: _actionTile(Icons.sports_esports_outlined, 'Games',
+        'Play in a chat', () => setState(() => selectedTab = 1)))]),
     const SizedBox(height: 12),
-    _actionTile(Icons.screen_share_outlined, 'Remote assistance',
-      'View-only screen sharing with an approved contact',
-      () => setState(() => selectedTab = 2)),
+    _actionTile(Icons.screen_share_outlined, 'View-only assistance',
+      'Open an approved contact’s call options', () => setState(() => selectedTab = 2)),
     if (requests.isNotEmpty) ...[const SizedBox(height: 28),
-      _sectionTitle('Requests', '${requests.length} waiting for your approval'),
+      _darkHeading('Requests', '${requests.length} waiting for your approval'),
       const SizedBox(height: 10), ..._requestCards()],
-    const SizedBox(height: 26), _sectionTitle('Recent activity', 'Your conversations and meetings'),
+    const SizedBox(height: 28), _darkHeading('Recent activity',
+      'Only your real conversations and meetings'),
     const SizedBox(height: 12),
-    if (rooms.isEmpty) _emptyState(Icons.forum_outlined, 'Nothing here yet',
-      'Share your code to start a conversation. New messages and meetings will appear here.'),
+    if (rooms.isEmpty) Container(padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(color: const Color(0xff17233c),
+        borderRadius: BorderRadius.circular(18)),
+      child: const Row(children: [Icon(Icons.forum_outlined,
+        color: Color(0xffaebcff)), SizedBox(width: 16),
+        Expanded(child: Text('No conversations yet. Connect with a username or share your code.',
+          style: TextStyle(color: Color(0xffc6d0e4), height: 1.4)))])),
     ...rooms.take(4).map((raw) => _roomCard(raw as Map)),
     if (rooms.length > 4) TextButton(onPressed: () => setState(() => selectedTab = 1),
-      child: const Text('View conversations')),
+      child: const Text('View conversations',
+        style: TextStyle(color: Color(0xffb9c4ff)))),
   ];
+
+  Widget _darkHeading(String title, String subtitle) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(fontSize: 20, color: Colors.white,
+        fontWeight: FontWeight.w800)),
+      const SizedBox(height: 3),
+      Text(subtitle, style: const TextStyle(color: Color(0xff9eaccb), fontSize: 13)),
+    ]);
 
   List<Widget> _roomContent(String kind) {
     final matching = rooms.where((raw) => (raw as Map)['kind'] == kind).toList();
@@ -553,16 +587,19 @@ class _LinkoraHomeState extends State<LinkoraHome> {
   }).toList();
 
   Widget _actionTile(IconData icon, String title, String subtitle, VoidCallback action) =>
-    Card(margin: EdgeInsets.zero, child: InkWell(onTap: action,
-      borderRadius: BorderRadius.circular(20), child: Padding(
-        padding: const EdgeInsets.all(16), child: Column(
+    Material(color: const Color(0xff192743), borderRadius: BorderRadius.circular(18),
+      child: InkWell(onTap: action, borderRadius: BorderRadius.circular(18),
+        child: Padding(padding: const EdgeInsets.all(16), child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(
-              color: const Color(0xffeef0ff), borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, color: indigo, size: 24)), const SizedBox(height: 12),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: navy)),
+              color: const Color(0xff2b3963), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: const Color(0xffbac5ff), size: 24)),
+            const SizedBox(height: 12),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700,
+              color: Colors.white)),
             const SizedBox(height: 3),
-            Text(subtitle, style: const TextStyle(fontSize: 12, color: Color(0xff66748b))),
+            Text(subtitle, style: const TextStyle(fontSize: 12,
+              color: Color(0xffa6b4d1))),
           ]))));
 }
 
