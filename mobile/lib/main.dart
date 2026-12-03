@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:open_filex/open_filex.dart';
 import 'linkora_api.dart';
+import 'call_page.dart';
 
 void main() => runApp(const LinkoraApp());
 
@@ -192,8 +193,11 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         children: [Text('Linkora', style: TextStyle(fontWeight: FontWeight.w800)),
           Text('Connect Beyond Boundaries', style: TextStyle(fontSize: 11))]),
         actions: [if (me != null) IconButton(tooltip: 'Refresh', onPressed: refresh,
-          icon: const Icon(Icons.refresh)), if (me != null) IconButton(tooltip: 'Sign out',
-          onPressed: _signOut, icon: const Icon(Icons.logout))]),
+          icon: const Icon(Icons.refresh)), if (me != null) IconButton(tooltip: 'Profile',
+          onPressed: () => Navigator.push(context, MaterialPageRoute<void>(
+            builder: (_) => Scaffold(appBar: AppBar(title: const Text('Profile')),
+              body: ListView(padding: const EdgeInsets.all(20), children: _profileContent())))),
+          icon: const Icon(Icons.account_circle_outlined))]),
       body: me == null ? _loginView() : _accountView(),
       bottomNavigationBar: me == null ? null : NavigationBar(
         selectedIndex: selectedTab,
@@ -201,9 +205,9 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chats'),
+          NavigationDestination(icon: Icon(Icons.call_outlined), selectedIcon: Icon(Icons.call), label: 'Calls'),
           NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Meetings'),
           NavigationDestination(icon: Icon(Icons.music_note_outlined), selectedIcon: Icon(Icons.music_note), label: 'Music'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
         ]),
     );
   }
@@ -238,9 +242,9 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
       if (selectedTab == 0) ..._homeContent(),
       if (selectedTab == 1) ..._roomContent('chat'),
-      if (selectedTab == 2) ..._roomContent('meeting'),
-      if (selectedTab == 3) const MusicPage(),
-      if (selectedTab == 4) ..._profileContent(),
+      if (selectedTab == 2) ..._callContent(),
+      if (selectedTab == 3) ..._roomContent('meeting'),
+      if (selectedTab == 4) const MusicPage(),
     ]));
 
   List<Widget> _homeContent() => [
@@ -307,6 +311,32 @@ class _LinkoraHomeState extends State<LinkoraHome> {
     ];
   }
 
+  List<Widget> _callContent() => [
+    const SizedBox(height: 6),
+    _sectionTitle('Calls', 'Audio and video with your approved connections'),
+    const SizedBox(height: 18),
+    if (rooms.isEmpty) _emptyState(Icons.call_outlined, 'No one to call yet',
+      'Connect with someone or join a meeting first.'),
+    ...rooms.map((raw) {
+      final room = raw as Map;
+      return Card(child: ListTile(
+        leading: const CircleAvatar(backgroundColor: Color(0xffe9eafd),
+          child: Icon(Icons.groups_outlined, color: indigo)),
+        title: Text('${room['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(room['kind'] == 'meeting' ? 'Meeting room' : 'Direct conversation'),
+        trailing: Wrap(spacing: 4, children: [
+          IconButton(tooltip: 'Audio call ${room['title']}',
+            icon: const Icon(Icons.call_outlined), onPressed: () => _openCall(room, false)),
+          IconButton(tooltip: 'Video call ${room['title']}',
+            icon: const Icon(Icons.videocam_outlined), onPressed: () => _openCall(room, true)),
+        ])));
+    }),
+  ];
+
+  void _openCall(Map room, bool video) => Navigator.push(context,
+    MaterialPageRoute<void>(builder: (_) => CallPage(api: api, room: room,
+      myId: '${me!['id']}', video: video)));
+
   List<Widget> _profileContent() => [
     const SizedBox(height: 6), _sectionTitle('Your profile', 'Identity and server connection'),
     const SizedBox(height: 20),
@@ -363,8 +393,9 @@ class _LinkoraHomeState extends State<LinkoraHome> {
         (room['last'] as Map)['kind'] == 'file' ? 'Shared a file' :
         '${(room['last'] as Map)['body']}', maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: const Icon(Icons.chevron_right, color: Color(0xff8994a6)),
-      onTap: () => Navigator.push(context,
-        MaterialPageRoute<void>(builder: (_) => ChatPage(api: api, room: room)))));
+          onTap: () => Navigator.push(context,
+        MaterialPageRoute<void>(builder: (_) => ChatPage(api: api, room: room,
+          myId: '${me!['id']}')))));
 
   List<Widget> _requestCards() => requests.map((raw) {
     final request = raw as Map;
@@ -543,7 +574,8 @@ class ConnectionCodePage extends StatelessWidget {
 class ChatPage extends StatefulWidget {
   final LinkoraApi api;
   final Map room;
-  const ChatPage({super.key, required this.api, required this.room});
+  final String? myId;
+  const ChatPage({super.key, required this.api, required this.room, this.myId});
   @override
   State<ChatPage> createState() => _ChatPageState();
 }
@@ -634,6 +666,14 @@ class _ChatPageState extends State<ChatPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text('${widget.room['title']}'), actions: [
+      if (widget.myId != null) IconButton(tooltip: 'Audio call',
+        onPressed: () => Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => CallPage(api: widget.api, room: widget.room,
+            myId: widget.myId!, video: false))), icon: const Icon(Icons.call_outlined)),
+      if (widget.myId != null) IconButton(tooltip: 'Video call',
+        onPressed: () => Navigator.push(context, MaterialPageRoute<void>(
+          builder: (_) => CallPage(api: widget.api, room: widget.room,
+            myId: widget.myId!, video: true))), icon: const Icon(Icons.videocam_outlined)),
       IconButton(tooltip: 'Play tic-tac-toe', onPressed: () => Navigator.push(context,
         MaterialPageRoute<void>(builder: (_) => GamePage(api: widget.api, room: widget.room))),
         icon: const Icon(Icons.grid_3x3)),

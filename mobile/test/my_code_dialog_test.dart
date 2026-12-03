@@ -68,10 +68,13 @@ void main() {
     await tester.tap(find.text('Meetings').last);
     await tester.pumpAndSettle();
     expect(find.text('No meetings yet'), findsOneWidget);
+    await tester.tap(find.text('Calls').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No one to call yet'), findsOneWidget);
     await tester.tap(find.text('Music').last);
     await tester.pumpAndSettle();
     expect(find.text('No tracks selected'), findsOneWidget);
-    await tester.tap(find.text('Profile').last);
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('LINKORA ID'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -91,10 +94,13 @@ void main() {
 
   testWidgets('Chat exposes a real file attachment action', (tester) async {
     await tester.pumpWidget(MaterialApp(home: ChatPage(api: _CodeApi(),
-      room: {'id': 'room-1', 'title': 'Friends', 'kind': 'chat'})));
+      room: {'id': 'room-1', 'title': 'Friends', 'kind': 'chat'},
+      myId: 'person-1')));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Attach file'), findsOneWidget);
     expect(find.byTooltip('Play tic-tac-toe'), findsOneWidget);
+    expect(find.byTooltip('Audio call'), findsOneWidget);
+    expect(find.byTooltip('Video call'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

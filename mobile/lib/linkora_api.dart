@@ -22,6 +22,8 @@ class LinkoraApi {
   static const _sessionKey = 'linkora_session';
   final HttpClient _client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
   final ValueNotifier<int> updates = ValueNotifier(0);
+  final StreamController<Map<String, dynamic>> _events = StreamController.broadcast();
+  Stream<Map<String, dynamic>> get events => _events.stream;
   String? server;
   String? _session;
   WebSocket? _socket;
@@ -69,6 +71,13 @@ class LinkoraApi {
 
   Future<dynamic> get(String path) => _request('GET', path);
   Future<dynamic> post(String path, [Map<String, dynamic>? body]) => _request('POST', path, body);
+
+  bool sendSocket(Map<String, dynamic> event) {
+    final socket = _socket;
+    if (socket == null || socket.readyState != WebSocket.open) return false;
+    socket.add(jsonEncode(event));
+    return true;
+  }
 
   Future<Map<String, dynamic>> uploadFile(String roomId, File file, String name) async {
     if (server == null || _session == null) throw LinkoraError('Sign in first.');
@@ -217,8 +226,12 @@ class LinkoraApi {
       socket.listen((event) {
         try {
           final message = jsonDecode(event as String);
-          if (message is Map && message['type'] == 'ping') socket.add('{"type":"ping"}');
-          updates.value++;
+          if (message is! Map) return;
+          final event = Map<String, dynamic>.from(message);
+          if (event['type'] == 'ping') socket.add('{"type":"ping"}');
+          if (!_events.isClosed) _events.add(event);
+          if (['request', 'rooms_changed', 'request_decision', 'message', 'game']
+              .contains(event['type'])) updates.value++;
         } catch (_) { /* Ignore malformed events; the next refresh is authoritative. */ }
       }, onDone: _scheduleReconnect, onError: (_) => _scheduleReconnect());
     }).catchError((Object _) { _scheduleReconnect(); return null; });
@@ -252,6 +265,7 @@ class LinkoraApi {
     _reconnect?.cancel();
     _socket?.close();
     _client.close(force: true);
+    _events.close();
     updates.dispose();
   }
 }

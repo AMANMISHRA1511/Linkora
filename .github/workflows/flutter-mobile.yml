@@ -29,7 +29,7 @@ jobs:
         run: |
           flutter pub get
           dart run flutter_launcher_icons
-          sed -i 's/android:label="linkora_flutter"/android:label="Linkora"/' android/app/src/main/AndroidManifest.xml
+          python3 scripts/configure_native.py
           flutter analyze
           flutter test
       - name: Build Android debug APK
@@ -63,7 +63,7 @@ jobs:
         run: |
           flutter pub get
           dart run flutter_launcher_icons
-          sed -i '' 's/<string>linkora_flutter<\/string>/<string>Linkora<\/string>/g' ios/Runner/Info.plist
+          python3 scripts/configure_native.py
           flutter build ios --simulator
       - uses: actions/upload-artifact@v4
         with:
