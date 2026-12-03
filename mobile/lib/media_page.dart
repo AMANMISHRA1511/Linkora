@@ -162,10 +162,12 @@ class _VideoSearchState extends State<_VideoSearch> {
   Future<void> _config() async {
     try {
       final data = await widget.api.get('/api/video/config') as Map;
-      if (mounted) setState(() {
-        hosts = List<dynamic>.from(data['peertube_hosts'] as List);
-        host = hosts.isEmpty ? null : '${hosts.first}';
-      });
+      if (mounted) {
+        setState(() {
+          hosts = List<dynamic>.from(data['peertube_hosts'] as List);
+          host = hosts.isEmpty ? null : '${hosts.first}';
+        });
+      }
     } catch (e) { if (mounted) setState(() => error = '$e'); }
   }
 
