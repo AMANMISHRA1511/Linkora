@@ -22,7 +22,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 47102896467 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
+          gh run download 47106757342 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
           test -s dist/app-debug.apk
       - name: Enable KVM
         run: |

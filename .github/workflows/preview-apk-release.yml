@@ -16,16 +16,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 47102896467 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
+          gh run download 47106757342 --repo AMANMISHRA1511/Linkora --name linkora-flutter-android-debug-not-production --dir dist
           test -s dist/app-debug.apk
-          mv dist/app-debug.apk dist/Linkora-Flutter-v0.12.0-preview-debug.apk
+          mv dist/app-debug.apk dist/Linkora-Flutter-v0.13.0-preview-debug.apk
       - name: Publish a clearly labelled preview APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.12.0-preview.1 dist/Linkora-Flutter-v0.12.0-preview-debug.apk \
+          gh release create v0.13.0-preview.1 dist/Linkora-Flutter-v0.13.0-preview-debug.apk \
             --repo AMANMISHRA1511/Linkora \
             --target "${{ github.sha }}" \
-            --title "Linkora v0.12.0 Android development preview" \
+            --title "Linkora v0.13.0 Android development preview" \
             --prerelease \
-            --notes "Development APK with API-based Jamendo music search (requires a valid configured client ID), PeerTube video search and playback URL resolution, in-app WebRTC audio/video call UI, Android consent-based screen sharing code and view-only remote assistance entry. Backend provider probe received real PeerTube video bytes. Flutter analysis/tests, Android debug build and Android emulator install/launch passed. Actual phone-to-phone calling, screen share on a physical device, music playback, TURN relay and remote control remain unverified or unavailable. iOS screen sharing, offline mesh, casting and native push are not implemented. Debug-signed preview, not a production or Uptodown release."
+            --notes "Development APK with a redesigned Linkora sign-in/registration screen and approved username connection requests for internet chat/calls without exchanging a six-digit code. Also includes API-based PeerTube video discovery, Jamendo search (needs registered client ID), WebRTC call UI, Android screen-share consent code and view-only remote assistance. Automated backend tests, Flutter analysis/widget tests, Android debug build, iOS simulator build and Android emulator install/launch passed. Real phone-to-phone calls, screen sharing, offline Wi-Fi/Bluetooth, native push, remote control and app media playback are not verified or implemented as applicable. Preview backend uses ephemeral SQLite. Debug-signed preview, not production or Uptodown."
