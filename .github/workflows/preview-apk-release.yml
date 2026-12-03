@@ -23,6 +23,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view v0.15.1-preview.1 --repo AMANMISHRA1511/Linkora --json assets --jq '.assets[].name' | grep -Fxq 'Linkora-Flutter-v0.15.1-preview-debug.apk'; then
+            echo 'The verified APK is already attached to this preview release.'
+            exit 0
+          fi
           gh release create v0.15.1-preview.1 dist/Linkora-Flutter-v0.15.1-preview-debug.apk \
             --repo AMANMISHRA1511/Linkora \
             --target "${{ github.sha }}" \
