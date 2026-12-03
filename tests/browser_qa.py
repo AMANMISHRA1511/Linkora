@@ -4,7 +4,8 @@ from playwright.sync_api import sync_playwright, expect
 URL=os.environ.get('LINKORA_TEST_URL','http://127.0.0.1:8765')
 OUT=pathlib.Path(os.environ.get('LINKORA_SCREENSHOTS','screenshots'));OUT.mkdir(parents=True,exist_ok=True)
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),headless=True,args=['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required'])
+    executable=os.environ.get('CHROMIUM_PATH')
+    browser=p.chromium.launch(**({'executable_path':executable} if executable else {}),headless=True,args=['--no-sandbox','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required'])
     ctxa=browser.new_context(viewport={'width':1440,'height':1050},permissions=['camera','microphone'],accept_downloads=True)
     ctxb=browser.new_context(viewport={'width':1280,'height':900},permissions=['camera','microphone'],accept_downloads=True)
     a,b=ctxa.new_page(),ctxb.new_page();errors=[]
@@ -21,6 +22,15 @@ with sync_playwright() as p:
     a.locator('#game-open').click();a.get_by_role('button',name='Start game').click();b.locator('#game-open').click();expect(b.locator('#game-container')).to_contain_text('Alex');a.get_by_role('button',name='Cell 1: empty').click();expect(b.get_by_role('button',name='Cell 1: X')).to_be_visible();b.get_by_role('button',name='Cell 2: empty').click();expect(a.get_by_role('button',name='Cell 2: O')).to_be_visible();a.locator('#dialog-close').click();b.locator('#dialog-close').click()
     a.locator('#video-call').click();expect(a.locator('#call-panel')).to_be_visible();b.locator('#video-call').click();expect(b.locator('#call-panel')).to_be_visible();expect(a.locator('#call-status')).to_contain_text('1 media links',timeout=20000);expect(b.locator('#call-status')).to_contain_text('1 media links',timeout=20000)
     for pg in [a,b]:pg.wait_for_function("[...document.querySelectorAll('#video-grid video')].some(v=>!v.muted && v.videoWidth>0 && v.readyState>=2)",timeout=15000)
+    # A rendered remote frame alone can conceal a stalled stream; require inbound RTP packets.
+    for pg in [a,b]:
+        pg.wait_for_function("""async () => {
+          const peers = [...state.call.peers.values()];
+          if (!peers.length) return false;
+          const stats = await peers[0].pc.getStats();
+          return [...stats.values()].some(s => s.type === 'inbound-rtp' && s.kind === 'video' && s.packetsReceived > 0)
+            && [...stats.values()].some(s => s.type === 'inbound-rtp' && s.kind === 'audio' && s.packetsReceived > 0);
+        }""",timeout=15000)
     a.locator('#message-input').fill('Messaging while on a video call.');a.locator('#composer button[type="submit"]').click();expect(b.locator('#messages')).to_contain_text('Messaging while on a video call.')
     a.screenshot(path=str(OUT/'desktop-live-call.png'),full_page=True)
     # Browser recording consent path, then actual local recording/download.

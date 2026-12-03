@@ -1,0 +1,40 @@
+name: Browser media end-to-end QA
+on:
+  push:
+    paths:
+      - 'server.py'
+      - 'static/**'
+      - 'tests/browser_qa.py'
+      - '.github/workflows/browser-media-qa.yml'
+  workflow_dispatch:
+jobs:
+  browser-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Start isolated local server
+        run: |
+          mkdir -p "$RUNNER_TEMP/linkora-data"
+          LINKORA_DATA="$RUNNER_TEMP/linkora-data" python run_local.py --port 8765 > "$RUNNER_TEMP/linkora-server.log" 2>&1 &
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8765/api/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/linkora-server.log"
+          exit 1
+      - name: Real two-browser media and file flow with synthetic camera
+        env:
+          LINKORA_SCREENSHOTS: ${{ runner.temp }}/linkora-screenshots
+        run: python tests/browser_qa.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-media-screenshots
+          path: ${{ runner.temp }}/linkora-screenshots
+          if-no-files-found: ignore
