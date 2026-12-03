@@ -46,7 +46,11 @@ void main() {
     expect(find.text('Good to have you back.'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Trusted server HTTPS address'), findsNothing);
+    await tester.scrollUntilVisible(find.text('New here? Create an account'), 180,
+      scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('New here? Create an account'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, 500));
     await tester.pumpAndSettle();
     expect(find.text('Your space starts here.'), findsOneWidget);
     expect(find.text('Your name'), findsOneWidget);
