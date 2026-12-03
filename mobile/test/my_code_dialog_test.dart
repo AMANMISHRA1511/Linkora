@@ -16,6 +16,7 @@ class _CodeApi extends LinkoraApi {
     }
     if (path == '/api/rooms' || path == '/api/requests') return <dynamic>[];
     if (path == '/api/rooms/room-1/game') return null;
+    if (path == '/api/rooms/room-1/messages') return <dynamic>[];
     throw StateError('Unexpected GET $path');
   }
 
@@ -85,6 +86,15 @@ void main() {
     await tester.tap(find.text('Start game'));
     await tester.pumpAndSettle();
     expect(find.text('X to play'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Chat exposes a real file attachment action', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: ChatPage(api: _CodeApi(),
+      room: {'id': 'room-1', 'title': 'Friends', 'kind': 'chat'})));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Attach file'), findsOneWidget);
+    expect(find.byTooltip('Play tic-tac-toe'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

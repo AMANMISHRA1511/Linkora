@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:open_filex/open_filex.dart';
 import 'linkora_api.dart';
 
 void main() => runApp(const LinkoraApp());
@@ -551,6 +553,9 @@ class _ChatPageState extends State<ChatPage> {
   final scroll = ScrollController();
   List<dynamic> messages = [];
   bool sending = false;
+  bool uploading = false;
+  String? downloadingId;
+  double? downloadProgress;
   String? error;
   Timer? timer;
 
@@ -586,6 +591,40 @@ class _ChatPageState extends State<ChatPage> {
     finally { if (mounted) setState(() => sending = false); }
   }
 
+  Future<void> attachFile() async {
+    if (uploading) return;
+    try {
+      final picked = await FilePicker.platform.pickFiles(type: FileType.any,
+        withData: false);
+      if (!mounted || picked == null || picked.files.isEmpty) return;
+      final choice = picked.files.single;
+      if (choice.path == null) throw LinkoraError('File is not accessible on this device.');
+      setState(() { uploading = true; error = null; });
+      await widget.api.uploadFile('${widget.room['id']}', File(choice.path!), choice.name);
+      await reload();
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() => uploading = false); }
+  }
+
+  Future<void> download(Map message) async {
+    if (downloadingId != null) return;
+    setState(() { downloadingId = '${message['id']}'; downloadProgress = null; error = null; });
+    try {
+      final file = await widget.api.downloadFile('${message['file_id']}',
+        '${message['file_name']}', '${message['sha256']}', onProgress: (received, total) {
+          if (mounted && total > 0) setState(() => downloadProgress = received / total);
+        });
+      if (!mounted) return;
+      final result = await OpenFilex.open(file.path);
+      if (!mounted) return;
+      if (result.type != ResultType.done) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+          'Saved to Linkora Downloads. ${result.message}')));
+      }
+    } catch (e) { if (mounted) setState(() => error = e.toString()); }
+    finally { if (mounted) setState(() { downloadingId = null; downloadProgress = null; }); }
+  }
+
   @override
   void dispose() {
     timer?.cancel(); widget.api.updates.removeListener(_changed);
@@ -607,14 +646,21 @@ class _ChatPageState extends State<ChatPage> {
       Expanded(child: ListView.builder(controller: scroll, padding: const EdgeInsets.all(12),
         itemCount: messages.length, itemBuilder: (ctx, index) {
           final m = messages[index] as Map;
+          final isFile = m['kind'] == 'file';
           return Card(child: ListTile(title: Text('${m['display']}'),
-            subtitle: Text(m['kind'] == 'file' ? 'File: ${m['file_name']} (open on web client)' : '${m['body']}'),
-            dense: true));
+            subtitle: Text(isFile ? '${m['file_name']} · ${m['file_size']} bytes' : '${m['body']}'),
+            leading: isFile ? const Icon(Icons.insert_drive_file_outlined, color: indigo) : null,
+            trailing: isFile ? downloadingId == '${m['id']}'
+              ? SizedBox(width: 24, height: 24, child: CircularProgressIndicator(value: downloadProgress))
+              : const Icon(Icons.download_outlined) : null,
+            onTap: isFile ? () => download(m) : null, dense: true));
         })),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(8), child: Row(children: [
         Expanded(child: TextField(controller: input, maxLines: 3, minLines: 1,
           textInputAction: TextInputAction.send, onSubmitted: (_) => send(),
           decoration: const InputDecoration(hintText: 'Write a message', border: OutlineInputBorder()))),
+        IconButton(tooltip: 'Attach file', onPressed: uploading ? null : attachFile,
+          icon: Icon(uploading ? Icons.hourglass_top : Icons.attach_file, color: indigo)),
         IconButton(tooltip: 'Send message', onPressed: sending ? null : send,
           icon: const Icon(Icons.send, color: indigo)),
       ]))),

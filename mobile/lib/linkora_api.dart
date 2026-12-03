@@ -5,6 +5,8 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:crypto/crypto.dart' as crypto;
+import 'package:path_provider/path_provider.dart';
 
 class LinkoraError implements Exception {
   final String message;
@@ -67,6 +69,85 @@ class LinkoraApi {
 
   Future<dynamic> get(String path) => _request('GET', path);
   Future<dynamic> post(String path, [Map<String, dynamic>? body]) => _request('POST', path, body);
+
+  Future<Map<String, dynamic>> uploadFile(String roomId, File file, String name) async {
+    if (server == null || _session == null) throw LinkoraError('Sign in first.');
+    final size = await file.length();
+    if (size == 0 || size > 64 * 1024 * 1024) {
+      throw LinkoraError('Choose a file between 1 byte and 64 MB.');
+    }
+    final safeName = name.replaceAll(RegExp(r'[\\/\r\n"]'), '_');
+    final boundary = 'linkora-${messageId()}';
+    final request = await _client.postUrl(Uri.parse('$server/api/rooms/$roomId/files'))
+      .timeout(const Duration(seconds: 15));
+    request.followRedirects = false;
+    request.headers.set(HttpHeaders.cookieHeader, 'linkora_session=$_session');
+    request.headers.set(HttpHeaders.contentTypeHeader, 'multipart/form-data; boundary=$boundary');
+    request.write('--$boundary\r\nContent-Disposition: form-data; name="file"; filename="$safeName"\r\nContent-Type: application/octet-stream\r\n\r\n');
+    await request.addStream(file.openRead());
+    request.write('\r\n--$boundary--\r\n');
+    final response = await request.close().timeout(const Duration(minutes: 3));
+    final payload = await utf8.decoder.bind(response).join();
+    dynamic decoded;
+    try { decoded = jsonDecode(payload); } on FormatException {
+      throw LinkoraError('Unexpected upload response.');
+    }
+    if (response.statusCode >= 300) {
+      throw LinkoraError(decoded is Map && decoded['detail'] is String
+        ? decoded['detail'] as String : 'Upload failed (${response.statusCode}).');
+    }
+    if (decoded is! Map) throw LinkoraError('Unexpected upload response.');
+    return Map<String, dynamic>.from(decoded);
+  }
+
+  Future<File> downloadFile(String fileId, String name, String expectedHash,
+      {void Function(int received, int total)? onProgress}) async {
+    if (server == null || _session == null) throw LinkoraError('Sign in first.');
+    if (!RegExp(r'^[a-f0-9]{32}$').hasMatch(fileId) ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(expectedHash)) {
+      throw LinkoraError('Invalid file metadata.');
+    }
+    final request = await _client.getUrl(Uri.parse('$server/api/files/$fileId'))
+      .timeout(const Duration(seconds: 15));
+    request.followRedirects = false;
+    request.headers.set(HttpHeaders.cookieHeader, 'linkora_session=$_session');
+    final response = await request.close().timeout(const Duration(seconds: 30));
+    if (response.statusCode != 200) {
+      final body = await utf8.decoder.bind(response).join();
+      try {
+        final detail = jsonDecode(body);
+        if (detail is Map && detail['detail'] is String) {
+          throw LinkoraError(detail['detail'] as String);
+        }
+      } on FormatException { /* Use status below. */ }
+      throw LinkoraError('Download failed (${response.statusCode}).');
+    }
+    final serverHash = response.headers.value('X-Content-SHA256');
+    if (serverHash != expectedHash) throw LinkoraError('File integrity header mismatch.');
+    final root = await getApplicationDocumentsDirectory();
+    final directory = Directory('${root.path}/Linkora Downloads');
+    await directory.create(recursive: true);
+    final safeName = name.split(RegExp(r'[\\/]')).last.replaceAll(
+      RegExp(r'[\x00-\x1f]'), '_');
+    final file = File('${directory.path}/$fileId-${safeName.isEmpty ? 'download' : safeName}');
+    final sink = file.openWrite();
+    try {
+      var received = 0;
+      await for (final chunk in response) {
+        sink.add(chunk);
+        received += chunk.length;
+        onProgress?.call(received, response.contentLength);
+      }
+      await sink.close();
+      final digest = await crypto.sha256.bind(file.openRead()).first;
+      if (digest.toString() != expectedHash) throw LinkoraError('File integrity check failed.');
+      return file;
+    } catch (_) {
+      await sink.close();
+      await file.delete().catchError((Object _) => file);
+      rethrow;
+    }
+  }
 
   Future<dynamic> _request(String method, String path, [Map<String, dynamic>? body]) async {
     if (server == null) throw LinkoraError('Set your trusted Linkora server first.');
