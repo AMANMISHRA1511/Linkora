@@ -26,6 +26,12 @@ try:
     assert videos, 'PeerTube returned no public, safe live search results'
     print(f'LIVE PeerTube: {len(videos)} results; first: {videos[0]["title"][:80]}', flush=True)
     stream = next((v['stream'] for v in videos if v['stream']), None)
+    if not stream:
+        first = videos[0]
+        detail = video.get_json(f'https://framatube.org/api/v1/videos/{first["id"]}', {})
+        stream = video.pt_stream(detail, 'framatube.org')
+        print(f'LIVE PeerTube detail: {len(detail.get("files") or [])} files, '
+              f'{len(detail.get("streamingPlaylists") or [])} playlists', flush=True)
     if stream:
         with urlopen(Request(stream, headers={'Range': 'bytes=0-4095'}), timeout=15) as response:
             sample = response.read(4096)

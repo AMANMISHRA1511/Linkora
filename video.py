@@ -82,21 +82,25 @@ def pt_search(q,host):
         if not isinstance(ident,str) or not PT_ID.fullmatch(ident) or item.get('nsfw') is not False: continue
         privacy=item.get('privacy')
         if (privacy.get('id') if isinstance(privacy,dict) else privacy)!=1: continue
-        # A PeerTube file URL can be played directly in the native client. Never
-        # forward arbitrary media URLs supplied by an untrusted instance.
-        stream = None
-        for file in item.get('files') or []:
-            candidate = file.get('fileUrl') if isinstance(file,dict) else None
-            try:
-                parsed = urlsplit(candidate or '')
-                valid = parsed.scheme=='https' and parsed.hostname==host and not parsed.username and not parsed.password and parsed.port in (None,443)
-            except ValueError: continue
-            if valid:
-                stream=candidate; break
+        stream=pt_stream(item,host)
         rows.append({'provider':'PeerTube','id':ident,'url':f'https://{host}/w/{ident}',
                      'title':str(item.get('name','')),'channel':str((item.get('channel') or {}).get('displayName','')),
                      'stream':stream})
     return rows
+
+
+def pt_stream(item,host):
+    # A federated video may advertise third-party media hosts. Only allow
+    # first-party HTTPS URLs from the configured instance to reach clients.
+    candidates=[file.get('fileUrl') for file in item.get('files') or [] if isinstance(file,dict)]
+    candidates += [entry.get('playlistUrl') for entry in item.get('streamingPlaylists') or [] if isinstance(entry,dict)]
+    for candidate in candidates:
+        try:
+            p=urlsplit(candidate or '')
+            if p.scheme=='https' and p.hostname==host and not p.username and not p.password and p.port in (None,443):
+                return candidate
+        except ValueError: continue
+    return None
 
 
 class WatchStart(BaseModel):
@@ -148,6 +152,20 @@ def install(s):
         try: rows=await asyncio.to_thread(yt_search,q,key) if provider=='youtube' else await asyncio.to_thread(pt_search,q,host)
         except Exception: raise HTTPException(502,'Video provider unavailable') from None
         return {'videos':rows}
+
+    @app.get('/api/video/playback')
+    async def playback(req:WebRequest,host:str,id:str):
+        u=s.user(req)
+        if host not in peers() or not PT_ID.fullmatch(id): raise HTTPException(400,'Invalid PeerTube video')
+        s.rate(('video-playback',u['id']),20,60)
+        try:
+            item=await asyncio.to_thread(get_json,f'https://{host}/api/v1/videos/{id}',{})
+            privacy=item.get('privacy')
+            if (privacy.get('id') if isinstance(privacy,dict) else privacy)!=1 or item.get('nsfw') is not False:
+                raise HTTPException(404,'Video is unavailable')
+            return {'stream':pt_stream(item,host),'url':f'https://{host}/w/{id}'}
+        except HTTPException: raise
+        except Exception: raise HTTPException(502,'PeerTube playback unavailable') from None
 
     @app.get('/api/video/resolve')
     async def resolve(req:WebRequest,url:str=Query(min_length=1,max_length=2048)):

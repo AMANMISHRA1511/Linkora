@@ -41,6 +41,12 @@ with TestClient(server.app) as c:
         assert r.json()['videos'][0]['stream']=='https://framatube.org/static/webseed/example.mp4'
     with patch.object(video,'get_json',return_value={'data':[{'uuid':'52a10666-3a18-4e73-93da-e8d3c12c305a','name':'Example','channel':{},'nsfw':False,'privacy':{'id':1},'files':[{'fileUrl':'https://evil.example/tracking.mp4'}]}]}):
         assert c.get('/api/video/search?q=test&provider=peertube&host=framatube.org').json()['videos'][0]['stream'] is None
+    assert c.get('/api/video/playback?host=evil.test&id=52a10666-3a18-4e73-93da-e8d3c12c305a').status_code==400
+    with patch.object(video,'get_json',return_value={'privacy':{'id':1},'nsfw':False,'streamingPlaylists':[{'playlistUrl':'https://framatube.org/static/streaming/test.m3u8'}]}):
+        resolved=c.get('/api/video/playback?host=framatube.org&id=52a10666-3a18-4e73-93da-e8d3c12c305a')
+        assert resolved.status_code==200 and resolved.json()['stream'].endswith('test.m3u8')
+    with patch.object(video,'get_json',return_value={'privacy':{'id':1},'nsfw':False,'files':[{'fileUrl':'https://evil.example/test.mp4'}]}):
+        assert c.get('/api/video/playback?host=framatube.org&id=52a10666-3a18-4e73-93da-e8d3c12c305a').json()['stream'] is None
     print('PASS: official search response fixtures, API key confidentiality and YouTube embed eligibility')
     room=c.post('/api/meetings',json={'title':'Video QA'}).json();r=room['id'];join(c,host,guest,room)
     with tempfile.TemporaryDirectory() as tmp:

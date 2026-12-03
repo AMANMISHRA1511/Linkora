@@ -174,7 +174,9 @@ class _VideoSearchState extends State<_VideoSearch> {
   Future<void> search() async {
     final q = query.text.trim();
     if (q.isEmpty || host == null || searching) return;
-    setState(() { searching = true; error = null; videos = []; });
+    final old = player;
+    setState(() { searching = true; error = null; videos = []; player = null; current = -1; });
+    await old?.dispose();
     try {
       final data = await widget.api.get('/api/video/search?provider=peertube&host=$host&q=${Uri.encodeQueryComponent(q)}') as Map;
       if (mounted) setState(() => videos = List<dynamic>.from(data['videos'] as List));
@@ -184,6 +186,12 @@ class _VideoSearchState extends State<_VideoSearch> {
 
   Future<void> play(int index) async {
     final video = videos[index] as Map;
+    if (video['stream'] == null) {
+      try {
+        final details = await widget.api.get('/api/video/playback?host=$host&id=${video['id']}') as Map;
+        video['stream'] = details['stream'];
+      } catch (e) { if (mounted) setState(() => error = '$e'); return; }
+    }
     final stream = Uri.tryParse('${video['stream']}');
     if (stream?.scheme != 'https') {
       final page = Uri.tryParse('${video['url']}');
@@ -221,7 +229,11 @@ class _VideoSearchState extends State<_VideoSearch> {
       style: TextStyle(color: _muted)),
     if (hosts.length > 1) DropdownButton<String>(value: host,
       items: hosts.map((v) => DropdownMenuItem(value: '$v', child: Text('$v'))).toList(),
-      onChanged: (v) => setState(() { host = v; videos = []; })),
+      onChanged: (v) {
+        final old = player;
+        setState(() { host = v; videos = []; player = null; current = -1; });
+        old?.dispose();
+      }),
     const SizedBox(height: 16),
     TextField(controller: query, textInputAction: TextInputAction.search,
       onSubmitted: (_) => search(),
