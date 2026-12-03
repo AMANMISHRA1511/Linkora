@@ -56,6 +56,8 @@ void main() {
     expect(find.text('Your name'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Server settings'), 180,
       scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Server settings'));
+    await tester.pumpAndSettle();
     expect(find.text('Server settings'), findsOneWidget);
     await tester.tap(find.text('Server settings'));
     await tester.pumpAndSettle();
