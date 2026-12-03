@@ -22,9 +22,11 @@ class _CodeApi extends LinkoraApi {
   @override
   Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
     if (path == '/api/pair/code') return {'code': '123456'};
-    if (path == '/api/rooms/room-1/game') return {
-      'board': '.........', 'turn': 'X', 'winner': '', 'x': 'person-1', 'o': 'person-2',
-    };
+    if (path == '/api/rooms/room-1/game') {
+      return {
+        'board': '.........', 'turn': 'X', 'winner': '', 'x': 'person-1', 'o': 'person-2',
+      };
+    }
     throw StateError('Unexpected POST $path');
   }
 }
