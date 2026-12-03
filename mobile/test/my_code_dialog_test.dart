@@ -67,6 +67,9 @@ void main() {
     await tester.tap(find.text('Meetings').last);
     await tester.pumpAndSettle();
     expect(find.text('No meetings yet'), findsOneWidget);
+    await tester.tap(find.text('Music').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No tracks selected'), findsOneWidget);
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     expect(find.text('LINKORA ID'), findsOneWidget);
