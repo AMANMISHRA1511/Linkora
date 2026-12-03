@@ -19,7 +19,7 @@ dependencies:
   video_player: 2.10.1
   url_launcher: 6.3.2
   share_plus: 11.1.0
-  flutter_native_contact_picker: 0.0.13
+  flutter_native_contact_picker: 0.0.11
   connectivity_plus: 6.1.5
 
 dev_dependencies:
